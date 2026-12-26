@@ -9,7 +9,7 @@ npm install
 npm run serve
 ```
 
-The first build is slow because it converts every photo. Later builds reuse the converted files in `_site`.
+The first build is slow because it converts every photo. Later builds reuse the converted files in `.cache/images`, including on Cloudflare Pages while its build cache is on.
 
 ## Where things are
 
