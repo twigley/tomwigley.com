@@ -1,18 +1,19 @@
 // Draws the circuit board that is the home page: places the parts, routes a track
 // for every net and writes an SVG. There is a wide board and a tall one for phones.
 // Run "npm run board" after changing it. All sizes are in millimetres.
-const fs = require("fs");
+import fs from "node:fs";
+import site from "../content.js";
 
 const TALL = process.argv[2] === "tall";
 const [W, H] = TALL ? [64, 134] : [144, 80];
 const GRID = 0.25, S = 10;
-const OUT = `_includes/components/board-${TALL ? "tall" : "wide"}.svg`;
+const OUT = `src/board-${TALL ? "tall" : "wide"}.svg`;
 
 // Parts that open something. The rest are tools, which light up what they connect to.
 const LINKS = {
   work: ["#work", "Selected work"], projects: ["#projects", "GitHub projects"], experience: ["#experience", "Experience"],
-  skills: ["#skills", "Skills"], photos: ["/photos/", "Photos"],
-  github: ["https://github.com/twigley", "GitHub"], linkedin: ["https://www.linkedin.com/in/twigley/", "LinkedIn"]
+  skills: ["#skills", "Skills"],
+  github: [site.github, "GitHub"], linkedin: [site.linkedin, "LinkedIn"]
 };
 
 const pads = [];   // { x, y, w, h, net, kind, part }
@@ -202,15 +203,6 @@ function socket(ref, x, y, w, h) {
   print(ref, x - 1.6, y + h + 0.8, 1.05);
 }
 
-// Camera on a flat cable connector
-function camera(ref, x, y) {
-  for (let i = 0; i < 12; i++) pad(x - 2.75 + i * 0.5, y + 8.7, 0.3, 1.3, i % 4 === 3 ? ground() : i < 7 ? link("photos", "skills", i) : NC, "smd", "photos");
-  group("photos", rect(x - 4, y + 4, 8, 4.4, "flex") + rect(x - 3.7, y + 6.6, 7.4, 1.9, "chip", 0.2) + rect(x - 6.5, y - 6.5, 13, 11.6, "chip", 0.6) +
-    `<circle class="lens-ring" cx="${n(x)}" cy="${n(y - 2.2)}" r="36"/><circle class="lens" cx="${n(x)}" cy="${n(y - 2.2)}" r="24"/><circle class="lens-eye" cx="${n(x)}" cy="${n(y - 2.2)}" r="11"/><circle class="glint" cx="${n(x - 0.9)}" cy="${n(y - 3.2)}" r="4"/>` +
-    lamp(x + 5.4, y - 5.4) + mark("PHOTOS", x, y + 3.4, 1.6, "etch name"));
-  print(ref, x - 6.6, y + 7, 1.05);
-}
-
 // USB-C on the top edge
 function usb(ref, x) {
   for (let i = 0; i < 12; i++) pad(x - 2.75 + i * 0.5, 7.7, 0.3, 1.3, i === 0 || i === 11 ? ground() : i < 5 ? link("github", TALL ? "skills" : "actions", i) : i === 5 || i === 6 ? `cc:${i - 4}` : NC, "smd", "github");
@@ -237,6 +229,15 @@ function regulator(x, y, out, sw) {
   print("U7", x - 4.5, y, 1.05, "middle", true);
 }
 
+// Row of status lights, each with its resistor
+function lights(x, y) {
+  for (let i = 0; i < 4; i++) {
+    chip2(`R${8 + i}`, x + i * 3, y, link("prometheus", "grafana", i), `led:${i}`, true, "r", "471", -1);
+    chip2(`D${1 + i}`, x + i * 3, y + 4, `led:${i}`, "", true, "led", "", -1, "grafana");
+  }
+  group("grafana", `<path class="silk" d="${text("GRAFANA", x + 4.5, y + 7.3, 1.05)}"/><rect class="hit" x="${n(x - 1.5)}" y="${n(y + 2)}" width="120" height="65"/>`);
+}
+
 function crystal(x, y) {
   pad(x - 2.1, y - 1.4, 1.4, 1.2, "airflow:skills:0", "smd", "airflow"); pad(x + 2.1, y - 1.4, 1.4, 1.2, ground(), "smd", "airflow");
   pad(x - 2.1, y + 1.4, 1.4, 1.2, ground(), "smd", "airflow"); pad(x + 2.1, y + 1.4, 1.4, 1.2, "airflow:skills:1", "smd", "airflow");
@@ -260,12 +261,13 @@ if (TALL) {
   can("U6", 5, 55, 25, 14, -1);
   socket("J5", 36.5, 56, 21, 12);
   header("J2", 3.5, 76, ["GND", "PYTHON", "BASH", "GIT", "JENKINS", "CHEF", "PACKER", "SNYK", "3V3"], 1);
-  header("J3", 60.5, 76, ["GND", "KAFKA", "HADOOP", "REDIS", "POSTGRES", "ELASTIC", "GRAFANA", "VAULT", "5V"], -1);
+  header("J3", 60.5, 76, ["GND", "KAFKA", "HADOOP", "REDIS", "POSTGRES", "ELASTIC", "NGINX", "VAULT", "5V"], -1);
   soic("U3", "EXPERIENCE", 17, 107, 28, Array.from({ length: 28 }, (_, i) => i > 15 && i < 24 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
-  camera("CAM1", 50, 104.5);
+  soic("U8", "PROMETHEUS", 50, 102, 16, [...many("prometheus", "grafana", 4), NC, NC, NC, ground(), ...many("prometheus", "skills", 4), NC, NC, NC, NC], "prometheus", 3.9, "TSDB 9100");
+  lights(45.5, 108.5);
   crystal(35.5, 98.5);
   const tools = (name, x, ref, nets, second) => soic(ref, name.toUpperCase(), x, 122.5, 14, nets, name, 3.9, second);
-  tools("terraform", 13, "U2", [link("terraform", "gcp", 4), link("terraform", "gcp", 5), link("terraform", "aws", 4), link("terraform", "aws", 5), NC, "tf:a", ground(), ...many("terraform", "skills", 4), NC, NC, ground()], "STATE-14");
+  tools("terraform", 13, "U2", [link("terraform", "gcp", 4), link("terraform", "gcp", 5), NC, link("terraform", "aws", 5), NC, "tf:a", ground(), ...many("terraform", "skills", 4), NC, NC, ground()], "STATE-14");
   tools("docker", 31.5, "U4", [ground(), NC, NC, NC, NC, "do:a", NC, ...many("docker", "kubernetes", 2), ...many("docker", "skills", 4), ground()], "OCI-14");
   tools("kubernetes", 50, "U5", [ground(), NC, "ku:a", NC, NC, NC, NC, NC, ...many("kubernetes", "skills", 4), ...many("docker", "kubernetes", 2).reverse()], "K8S-14");
   fingers("gcp", 22); fingers("aws", 33);
@@ -278,10 +280,11 @@ if (TALL) {
   usb("J1", 75);
   screen(19, 7, 48, 31);
   header("J2", 3.5, 14.5, ["3V3", "GND", "PYTHON", "BASH", "RUBY", "PWSH", "YAML", "GIT", "GND", "TERRAGRUNT", "PACKER", "JENKINS", "GITLAB", "CHEF", "CHECKOV", "SNYK", "GND", "5V"], 1);
-  header("J3", 140.5, 14.5, ["5V", "GND", "NGINX", "TRAEFIK", "CONSUL", "REDIS", "KAFKA", "HADOOP", "GND", "MYSQL", "POSTGRES", "RABBITMQ", "ELASTIC", "LOGSTASH", "NAGIOS", "ZABBIX", "GND", "3V3"], -1);
+  header("J3", 140.5, 14.5, ["5V", "GND", "NGINX", "TRAEFIK", "CONSUL", "REDIS", "MONGODB", "CLOUDERA", "GND", "MYSQL", "POSTGRES", "RABBITMQ", "ELASTIC", "LOGSTASH", "NAGIOS", "ZABBIX", "GND", "3V3"], -1);
   can("U6", 84.5, 7, 21, 14, -1);
   socket("J5", 110, 7.5, 17, 13);
-  camera("CAM1", 121, 36.5);
+  soic("U12", "KAFKA", 119.5, 36, 14, [...many("kafka", "skills", 5), ground(), NC, NC, NC, NC, ...many("kafka", "hadoop", 2), NC, ground()], "kafka", 3.9, "STREAM-14");
+  soic("U13", "HADOOP", 122.5, 27.5, 14, [...many("kafka", "hadoop", 2).reverse(), NC, NC, NC, NC, ground(), NC, NC, NC, NC, NC, NC, ground()], "hadoop");
   soic("U3", "EXPERIENCE", 34, 52, 28, Array.from({ length: 28 }, (_, i) => i > 13 && i < 22 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
   soic("U10", "ACTIONS", 75, 18, 8, [...many("actions", "terraform", 2), ...many("actions", "skills", 2), ...many("github", "actions", 4, 1).reverse()], "actions", 3.9, "CI/CD");
   soic("U2", "TERRAFORM", 100, 31.5, 16, [...many("terraform", "skills", 4), link("terraform", "gcp", 4), link("terraform", "gcp", 5), link("terraform", "aws", 4), link("terraform", "aws", 5), ground(), "tf:a", NC, NC, NC, ...many("actions", "terraform", 2).reverse(), NC], "terraform", 3.9, "TF-STATE 16");
@@ -297,11 +300,7 @@ if (TALL) {
   crystal(68, 63.5);
   fingers("gcp", 71); fingers("aws", 82);
   socket8("J4", 122, false);
-  for (let i = 0; i < 4; i++) {
-    chip2(`R${8 + i}`, 100.5 + i * 3, 63.5, link("prometheus", "grafana", i), `led:${i}`, true, "r", "471", -1);
-    chip2(`D${1 + i}`, 100.5 + i * 3, 67.5, `led:${i}`, "", true, "led", "", -1, "grafana");
-  }
-  group("grafana", `<path class="silk" d="${text("GRAFANA", 105, 70.8, 1.05)}"/><rect class="hit" x="990" y="655" width="120" height="65"/>`);
+  lights(100.5, 63.5);
   chip2("R1", 69.5, 12, "cc:1", "", true, "r", "512"); chip2("R2", 81, 12, "cc:2", "", true, "r", "512", 1);
   chip2("C1", 109, 29, "tf:a", "", true, "c", "", 1); chip2("C2", 104, 48.5, "va:a", "", false); chip2("C3", 117.5, 52, "pr:b", "", false);
   chip2("C4", 117, 60.5, "pr:a", "", true, "c", "", 1); chip2("C5", 64, 52.5, "ku:a", "", false, "c", "", 1); chip2("C6", 63.5, 67.5, "do:a", "", true); chip2("C7", 57, 75.5, "an:a", "", true, "c", "", 1);
@@ -354,7 +353,7 @@ function conflict(layer, i, id, ring) {
   return hits;
 }
 
-const cost = new Float32Array(N * 2), seen = new Int32Array(N * 2), from = new Int32Array(N * 2), way = new Int8Array(N * 2);
+const cost = new Float64Array(N * 2), seen = new Int32Array(N * 2), from = new Int32Array(N * 2), way = new Int8Array(N * 2);
 const grudge = [new Float32Array(N), new Float32Array(N)];
 let run = 0;
 function route(id, start, goal) {

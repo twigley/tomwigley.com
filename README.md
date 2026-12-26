@@ -1,23 +1,21 @@
 # tomwigley.com
 
-Personal site, built with [Eleventy](https://www.11ty.dev/) and deployed by Cloudflare Pages. It is based on the [Halide](https://github.com/danurbanowicz/halide) template by Dan Urbanowicz (MIT licence).
-
-## Run it locally
+Personal site. The home page is a circuit board, and each large part opens a section. There is no framework and nothing to install: `build.js` writes plain HTML using only Node 18 or later. Cloudflare Pages runs `npm run build` and publishes `_site`.
 
 ```
-npm install
-npm run serve
+npm run serve   # preview at http://localhost:8080, refresh to see changes
+npm run build   # write the site to _site
+npm run board   # redraw the circuit board, takes about a minute
 ```
-
-The first build is slow because it converts every photo. Later builds reuse the converted files in `.cache/images`, including on Cloudflare Pages while its build cache is on.
 
 ## Where things are
 
-- `home.njk`: home page layout
-- `_data/profile.yaml`: home page text, including the list of GitHub projects
-- `scripts/board.js`: draws the circuit board that is the home page, in a wide and a tall version. Each large part opens a section. Run `npm run board` after changing it
-- `_data/github.js`: fetches stars and last-updated dates from GitHub at build time
-- `photos.njk`: Photos page, which lists every gallery
-- `projects/*.md`: one file per photo gallery
-- `assets/uploads/`: source images
-- `_data/settings.yaml`: site details, theme and image settings
+- `content.js`: all the text, including work, projects, experience and skills
+- `src/page.js`: the HTML
+- `src/style.css`: colours and layout
+- `src/board.js` and `src/theme.js`: scripts that run in the browser
+- `src/board-wide.svg` and `src/board-tall.svg`: the board for wide screens and phones, both drawn by `scripts/board.js`
+- `static/`: files copied as they are, such as images, fonts, icons and redirects
+- `photos/`: photo galleries, which aren't on the site at the moment
+
+The fonts are Hanken Grotesk and Martian Mono, under the SIL Open Font License in `static/fonts/LICENSE.txt`.
