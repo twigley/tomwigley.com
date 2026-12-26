@@ -61,7 +61,7 @@ const project = (site, repos) => item => {
 };
 
 export function home({ site, repos, boards, ...assets }) {
-  return layout({ site, ...assets, title: site.name, path: "/", main: html`
+  return layout({ site, ...assets, title: site.title, path: "/", main: html`
 <h1 class="unseen">${site.name}</h1>
 
 <div class="desk">

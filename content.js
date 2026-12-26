@@ -1,9 +1,10 @@
 // Everything the site says. Edit this file to change the text.
 export default {
   name: "Tom Wigley",
+  title: "Tom Wigley, platform and DevOps engineer",
   url: "https://www.tomwigley.com",
-  description: "Tom Wigley, platform and DevOps engineer: work, experience and open source projects",
-  lead: "Platform and DevOps engineer building data and cloud platforms on GCP, AWS and physical hardware, with a focus on automation, security and reliability.",
+  description: "Platform and DevOps engineer working on GCP, AWS and physical hardware. Selected work, open source projects and experience.",
+  lead: "Platform and DevOps engineer building data and cloud platforms on GCP, AWS and physical hardware. Automation first, with security and reliability built in.",
 
   email: "tom@thewigleys.uk",
   github: "https://github.com/twigley",
@@ -11,23 +12,31 @@ export default {
   instagram: "https://www.instagram.com/tomandarnie/",
 
   work: {
-    intro: "All from Sky Betting & Gaming, part of Flutter.",
+    intro: "Projects from Sky Betting & Gaming, part of Flutter.",
     items: [
       {
         title: "Self-service cloud for data teams",
-        text: "Led the technical side of a Terraform framework that lets data engineers deploy GCP resources with a few lines of YAML. New projects get running in minutes, with security guardrails built in."
+        text: "Technical lead for a Terraform framework that turns a few lines of YAML into GCP resources. Data engineers can start a project in minutes, with the security guardrails already in place."
       },
       {
         title: "Column-level data security",
-        text: "GCP offers this as a product, but its default workflow didn't suit the business. Designed and built one that did, across a petabyte-scale data system, using Python cloud functions."
+        text: "Controls access to individual columns across a petabyte-scale data system. GCP's default workflow didn't suit the business, so a custom one was designed and built using Python cloud functions."
       },
       {
         title: "RHEL to Rocky Linux",
-        text: "Led the engineers who moved a platform off an end-of-life operating system. It cut licensing costs with no impact on the platform."
+        text: "Led the engineers who moved a platform from an end-of-life RHEL release to Rocky Linux. The move cut licensing costs with no impact on the platform."
       },
       {
         title: "Machine learning image builds",
-        text: "Built a proof of concept that lets data scientists publish Docker images to AWS through GitHub Actions, without shared credentials."
+        text: "Proof of concept that lets data scientists publish Docker images to AWS through GitHub Actions. It removes the need for shared credentials."
+      },
+      {
+        title: "Postgres to a managed service",
+        text: "Planned and carried out the move from a self-managed Postgres cluster to a managed service. It ended on-call support for an ageing system."
+      },
+      {
+        title: "Backups for big data",
+        text: "Designed automated backups for large cloud datasets, switched on by a single flag on each one."
       }
     ]
   },
@@ -37,14 +46,14 @@ export default {
     {
       name: "Copperway",
       repo: "copperway",
-      text: "Turns a KiCad schematic and your floorplan into a placed and routed circuit board.",
+      text: "Turns a KiCad schematic and a floorplan into a placed and routed circuit board, using its own GPU router. Best on small and mid-size microcontroller boards.",
       image: "copperway.webp",
       alt: "Render of a green four-layer microcontroller board routed by Copperway"
     },
     {
       name: "Terrology",
       repo: "terrology",
-      text: "Makes 3D-printable terrain maps from OpenStreetMap and elevation data.",
+      text: "Turns a place name, map area or GPX route into a 3D-printable terrain map, using OpenStreetMap and elevation data.",
       image: "terrology.webp",
       alt: "3D-printed terrain map showing roads, buildings and water",
       demo: "https://huggingface.co/spaces/twigley/terrology"
@@ -52,21 +61,21 @@ export default {
     {
       name: "PicoSignalGenerator",
       repo: "PicoSignalGenerator",
-      text: "A hand-solderable audio test-signal generator built around a Raspberry Pi Pico 2. Board and firmware included.",
+      text: "An audio test-signal generator built around a Raspberry Pi Pico 2. Plays tones, sweeps and noise at up to 192 kHz, from a board designed to be soldered by hand.",
       image: "pico-signal-generator.webp",
       alt: "Render of the green signal generator circuit board"
     },
     {
       name: "AX84 P1 Mods",
       repo: "ax84-p1-plus",
-      text: "A KiCad schematic for a modified valve guitar amp. Work in progress.",
+      text: "A KiCad schematic for a modified AX84 P1 valve guitar amp, with a master volume and tone bypass. Work in progress.",
       image: "ax84.webp",
       alt: "Part of the valve amp schematic"
     },
     {
       name: "octopus-influxdb",
       repo: "octopus-influxdb",
-      text: "Pulls Octopus Energy usage and costs into InfluxDB on a schedule."
+      text: "Pulls electricity and gas usage from Octopus Energy into InfluxDB on a schedule, and works out the cost."
     }
   ],
 
