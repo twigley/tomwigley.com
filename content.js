@@ -60,8 +60,8 @@ export default {
       {
         title: "Backups for big data",
         text: "Automated backups for large cloud datasets.",
-        features: ["Switched on by a single flag on each dataset"],
-        specs: { "Role": "Designed" }
+        features: ["Switched on by a single tag on each dataset", "Copies data automatically to a separate account"],
+        specs: { "Role": "Designed", "Built with": "Dataset tags, cloud function" }
       }
     ]
   },
