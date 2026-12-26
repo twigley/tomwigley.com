@@ -1,0 +1,4 @@
+/work /#work 301
+/work/ /#work 301
+/photos/* / 302
+/project/* / 302
