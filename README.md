@@ -12,7 +12,7 @@ npm run board   # redraw the circuit board, takes about a minute
 
 - `content.js`: the text, including work, projects and experience
 - `src/skills.js`: the skills, drawn as a circuit diagram
-- `src/page.js`: the HTML
+- `src/page.js`: the HTML, including the datasheet, timeline and folders
 - `src/style.css`: colours and layout
 - `src/board.js` and `src/screen.js`: the scripts that run in the browser, for the parts and for the display
 - `src/board-wide.svg` and `src/board-tall.svg`: the board for wide screens and phones, both drawn by `scripts/board.js`

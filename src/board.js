@@ -11,9 +11,9 @@
   const showPeek = part => {
     const from = section(part.dataset.part);
     if (!from) return;
-    const lines = [...from.querySelectorAll("h3, .rows strong")];
+    const lines = [...from.querySelectorAll("h3, .revisions strong")].slice(0, 5);
     const list = document.createElement("ul");
-    (lines.length ? lines : [...from.querySelectorAll(".rows span:first-child")]).slice(0, 5).forEach(line => {
+    lines.forEach(line => {
       list.appendChild(document.createElement("li")).textContent = line.textContent;
     });
     peek.replaceChildren(list);
