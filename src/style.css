@@ -544,16 +544,18 @@ h3 {
 .circuit .flag-name { fill: var(--ink); font-weight: 500; }
 .circuit .ref { fill: #006464; font-size: 9px; }
 
-/* 12 circuits, so every row is full */
+/* 14 circuits. The title block fills what is left of the last row */
 @media (min-width: 720px) { .circuits { --columns: 2; } }
-@media (min-width: 1080px) { .circuits { --columns: 3; } }
-@media (min-width: 1480px) { .circuits { --columns: 4; } }
+@media (min-width: 1080px) { .circuits { --columns: 3; } .title-block { --span: auto; } }
+@media (min-width: 1480px) { .circuits { --columns: 4; } .title-block { --span: span 2; } }
 
 .title-block {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	max-width: 28rem;
-	margin: 1rem 0 0 auto;
+	grid-column: var(--span, 1 / -1);
+	place-self: end;
+	width: min(28rem, 100%);
+	margin-top: 1rem;
 	border: solid var(--ink);
 	border-width: 1px 0 0 1px;
 	color: var(--ink);

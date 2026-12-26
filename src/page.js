@@ -117,13 +117,13 @@ export function home({ site, repos, boards, ...assets }) {
     <div class="sheet-frame">
       <div class="circuits">
         ${circuits.map(({ title, svg }) => html`<div class="circuit"><h3>${title}</h3>${raw(svg)}</div>`)}
+        <dl class="title-block" aria-hidden="true">
+          <div><dt>Title</dt><dd>${site.name}, skills</dd></div>
+          <div><dt>File</dt><dd>skills.kicad_sch</dd></div>
+          <div><dt>Rev</dt><dd>1.0</dd></div>
+          <div><dt>Sheet</dt><dd>1/1</dd></div>
+        </dl>
       </div>
-      <dl class="title-block" aria-hidden="true">
-        <div><dt>Title</dt><dd>${site.name}, skills</dd></div>
-        <div><dt>File</dt><dd>skills.kicad_sch</dd></div>
-        <div><dt>Rev</dt><dd>1.0</dd></div>
-        <div><dt>Sheet</dt><dd>1/1</dd></div>
-      </dl>
     </div>
   </section>
 </div>
