@@ -128,9 +128,10 @@ const CIRCUITS = {
   Data: () => {
     part("crystal", "Airflow", 42, 65); wire([22, 65], [8, 65], [8, 112]); wire([62, 65], [82, 65]);
     chip("Kafka", 82, 138, 47, 83); wire([138, 65], [162, 65]); chip("RabbitMQ", 162, 240, 47, 83); wire([240, 65], [264, 65]); chip("Hadoop", 264, 330, 47, 83);
-    wire([8, 112], [310, 112]); wire([110, 83], [110, 112]); wire([297, 83], [297, 112]); dot(110, 112); dot(297, 112);
-    [["PostgreSQL", 48], ["MySQL", 134], ["MongoDB", 216], ["Redis", 310]].forEach(([text, x], i) => {
-      add(`<path class="part" d="M${x} 112v17M${x} 135v17M${x - 9} 129h18M${x - 9} 135h18"/>`); if (i < 3) dot(x, 112); ground(x, 152);
+    wire([8, 112], [184, 112]); wire([100, 83], [100, 112]); dot(100, 112); note("flag-name", "SQL", 142, 107, "start");
+    wire([250, 112], [320, 112]); wire([297, 83], [297, 112]); dot(297, 112);
+    [["PostgreSQL", 44], ["MariaDB", 122], ["MySQL", 184], ["MongoDB", 250], ["Redis", 320]].forEach(([text, x], i) => {
+      add(`<path class="part" d="M${x} 112v17M${x} 135v17M${x - 9} 129h18M${x - 9} 135h18"/>`); if (i < 2) dot(x, 112); ground(x, 152);
       ref("C", x + 14, 136, "start"); skill(text, x, 184);
     });
   },
