@@ -5,12 +5,26 @@ permalink: "/index.html"
 ---
 <article class="profile">
 
-  <section class="profile__intro">
-    <div>
-      <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
-      <p><a href="{{ profile.linkedin_url }}">LinkedIn</a> / <a href="https://github.com/{{ profile.github_user }}">GitHub</a></p>
+  {# The board is the way in. Without JavaScript the sections follow it as a normal page #}
+  <script>document.documentElement.classList.add("js")</script>
+
+  <section class="desk">
+    <svg class="board__defs" aria-hidden="true">
+      <defs>
+        <linearGradient id="b-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dcda"/><stop offset=".5" stop-color="#b9bebb"/><stop offset="1" stop-color="#989e9b"/></linearGradient>
+        <linearGradient id="b-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33383a"/><stop offset=".25" stop-color="#22262a"/><stop offset="1" stop-color="#17191b"/></linearGradient>
+        <linearGradient id="b-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b7a50"/><stop offset="1" stop-color="#125f3d"/></linearGradient>
+      </defs>
+    </svg>
+    <div class="desk__board">
+      {% include "components/board-wide.svg" %}
+      {% include "components/board-tall.svg" %}
+      <div class="screen">
+        <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
+        <p class="screen__hint">Select a part to open it</p>
+      </div>
     </div>
-    {% include "components/board.svg" %}
+    <div class="peek" aria-hidden="true" hidden></div>
   </section>
 
   <section class="profile__section" id="work">
@@ -81,6 +95,10 @@ permalink: "/index.html"
       {% endfor %}
     </ul>
   </section>
+
+  <dialog class="sheet">
+    <button class="sheet__close" type="button">Close</button>
+  </dialog>
 
 </article>
 

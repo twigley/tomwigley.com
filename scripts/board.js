@@ -1,13 +1,19 @@
-// Draws the circuit board on the home page: places the parts, routes a track
-// for every net and writes an SVG. Run "npm run board" after changing it.
-// All sizes are in millimetres.
+// Draws the circuit board that is the home page: places the parts, routes a track
+// for every net and writes an SVG. There is a wide board and a tall one for phones.
+// Run "npm run board" after changing it. All sizes are in millimetres.
 const fs = require("fs");
 
-const W = 80, H = 70, GRID = 0.25, S = 10;
-const OUT = "_includes/components/board.svg";
-const LABEL = "Drawing of a circuit board whose chips, connectors and pins are labelled with DevOps tools. " +
-  "Kubernetes is the main chip, wired to GitHub Actions, Terraform, Docker, Ansible, Vault, Prometheus, Grafana, " +
-  "Airflow, Linux, GCP and AWS, with smaller tools and languages on the pin headers.";
+const TALL = process.argv[2] === "tall";
+const [W, H] = TALL ? [64, 134] : [144, 80];
+const GRID = 0.25, S = 10;
+const OUT = `_includes/components/board-${TALL ? "tall" : "wide"}.svg`;
+
+// Parts that open something. The rest are tools, which light up what they connect to.
+const LINKS = {
+  work: ["#work", "Selected work"], projects: ["#projects", "GitHub projects"], experience: ["#experience", "Experience"],
+  skills: ["#skills", "Skills"], photos: ["/photos/", "Photos"],
+  github: ["https://github.com/twigley", "GitHub"], linkedin: ["https://www.linkedin.com/in/twigley/", "LinkedIn"]
+};
 
 const pads = [];   // { x, y, w, h, net, kind, part }
 const nets = {};   // name -> { pads, from, to, width }
@@ -61,12 +67,17 @@ function pad(x, y, w, h, net, kind = "smd", part = "") {
 }
 let gnd = 0, auto = 0;
 const ground = () => `gnd${gnd++}`;
-const group = (id, content) => over.push(id ? `<g class="part" data-part="${id}">${content}</g>` : content);
+const group = (id, content) => {
+  const link = LINKS[id];
+  over.push(link ? `<a class="part part--link" data-part="${id}" href="${link[0]}" aria-label="${link[1]}">${content}</a>`
+    : id ? `<g class="part" data-part="${id}">${content}</g>` : content);
+};
+const lamp = (x, y) => `<circle class="lamp" cx="${n(x)}" cy="${n(y)}" r="4.5"/>`;
 
 /* ---------- Parts ---------- */
 
 // Chip with gull-wing legs along the top and bottom
-function soic(ref, name, x, y, pins, netList, id, bodyH = 3.9, second = "") {
+function soic(ref, name, x, y, pins, netList, id, bodyH = 3.9, second = "", size = 0.95) {
   const half = pins / 2, w = half * 1.25 + 0.1, legY = bodyH / 2 + 0.75;
   let legs = "";
   netList.forEach((net, i) => {
@@ -77,7 +88,7 @@ function soic(ref, name, x, y, pins, netList, id, bodyH = 3.9, second = "") {
   });
   group(id, legs + rect(x - w / 2, y - bodyH / 2, w, bodyH, "chip", 0.15) +
     `<circle class="dimple" cx="${n(x - w / 2 + 0.75)}" cy="${n(y + bodyH / 2 - 0.75)}" r="3"/>` +
-    mark(name, x, y - (second ? 0.55 : 0), Math.min(0.95, (w - 1.2) / name.length / 0.93)) + (second ? mark(second, x, y + 0.95, 0.65) : ""));
+    mark(name, x, y - (second ? 0.55 : 0) * size / 0.95, Math.min(size, (w - 1.2) / name.length / 0.93), LINKS[id] ? "etch name" : "etch") + (second ? mark(second, x, y + 0.95 * Math.sqrt(size / 0.95), 0.65) : "") + (LINKS[id] ? lamp(x + w / 2 - 1, y - bodyH / 2 + 1) : ""));
   silk.push(`M${n(x - w / 2 - 0.35)} ${n(y - bodyH / 2)}v${n(bodyH)}M${n(x + w / 2 + 0.35)} ${n(y - bodyH / 2)}v${n(bodyH)}`);
   silk.push(`M${n(x - w / 2 - 0.35)} ${n(y + bodyH / 2 + 0.9)}l-6 5v-10z`);
   print(ref, x - w / 2 - 1.2, y, 1.05, "middle", true);
@@ -103,7 +114,7 @@ function header(ref, x, y, labels, inward) {
   labels.forEach((label, i) => {
     const py = y + i * 2.5, power = /^(GND|3V3|5V)$/.test(label);
     const id = power ? "" : label.toLowerCase();
-    const net = label === "GND" ? ground() : power ? "" : `${id}:kubernetes`;
+    const net = label === "GND" ? ground() : power ? "" : `${id}:skills`;
     pad(x, py, 1.7, 1.7, net, i ? "round" : "square", id);
     const d = text(label, x + inward * 1.5, py, 0.95, inward > 0 ? "start" : "end");
     if (id) group(id, `<path class="silk" d="${d}"/><rect class="hit" x="${n(inward > 0 ? x - 1.2 : x - 8)}" y="${n(py - 1.2)}" width="92" height="24"/>`);
@@ -114,119 +125,191 @@ function header(ref, x, y, labels, inward) {
   print(ref, x, y - 2.1, 1.05);
 }
 
-// Main processor
-const U1 = { x: 40, y: 35, pins: 24, body: 14 };
-const quad = { left: [], right: [], top: [], bottom: [] };
+// Main processor. Its pins are handed out by direction, so tracks leave towards the part they reach.
+const U1 = { ...(TALL ? { x: 32, y: 82 } : { x: 78, y: 48 }), pins: 24, body: 14 };
 function processor() {
-  const { x, y, pins, body } = U1, reach = body / 2 + 0.9;
-  let legs = "";
-  for (const [side, list] of Object.entries(quad)) {
-    for (let i = 0; i < pins; i++) {
-      const off = (i - pins / 2) * 0.5, v = side === "left" || side === "right", s = side === "left" || side === "top" ? -1 : 1;
-      const net = list[i] === undefined ? "" : list[i];
-      const px = v ? x + s * reach : x + off, py = v ? y + off : y + s * reach;
-      pad(px, py, v ? 1.4 : 0.3, v ? 0.3 : 1.4, net, "smd", "kubernetes");
-      legs += v ? rect(s < 0 ? px - 0.1 : px - 0.9, py - 0.11, 1, 0.22, "leg") : rect(px - 0.11, s < 0 ? py - 0.1 : py - 0.9, 0.22, 1, "leg");
+  const { x, y, pins, body } = U1, reach = body / 2 + 0.9, total = pins * 4;
+  const wanted = Object.keys(nets).filter(k => /(^|:)skills(:|$)/.test(k) || k.startsWith("dc:")).map(name => {
+    const p = nets[name].pads[0], dx = p.x - x, dy = p.y - y, m = Math.max(Math.abs(dx), Math.abs(dy));
+    const u = dx / m, v = dy / m;   // walk clockwise from the top left corner
+    const side = -v === 1 ? 0 : u === 1 ? 1 : v === 1 ? 2 : 3;
+    return { name, at: (side + [(u + 1) / 2, (v + 1) / 2, (1 - u) / 2, (1 - v) / 2][side]) * pins };
+  }).sort((a, b) => a.at - b.at);
+  // Spread the pins that want the same place, keeping their order
+  const blocks = [];
+  wanted.forEach((w, i) => {
+    blocks.push({ sum: w.at - i, count: 1 });
+    while (blocks.length > 1 && blocks.at(-2).sum / blocks.at(-2).count > blocks.at(-1).sum / blocks.at(-1).count) {
+      const last = blocks.pop(); blocks.at(-1).sum += last.sum; blocks.at(-1).count += last.count;
     }
+  });
+  const slots = {};
+  let k = 0;
+  for (const b of blocks) for (let i = 0; i < b.count; i++, k++) slots[Math.round(Math.min(Math.max(b.sum / b.count, 0), total - wanted.length)) + k] = wanted[k].name;
+
+  let legs = "";
+  for (let i = 0; i < total; i++) {
+    const side = Math.floor(i / pins), along = (i % pins - (pins - 1) / 2) * 0.5, v = side % 2 === 1, s = side === 0 || side === 3 ? -1 : 1;
+    const off = side > 1 ? -along : along;
+    const px = v ? x + s * reach : x + off + 0.25, py = v ? y + off + 0.25 : y + s * reach;
+    pad(px, py, v ? 1.4 : 0.3, v ? 0.3 : 1.4, slots[i] || "", "smd", "skills");
+    legs += v ? rect(s < 0 ? px - 0.1 : px - 0.9, py - 0.11, 1, 0.22, "leg") : rect(px - 0.11, s < 0 ? py - 0.1 : py - 0.9, 0.22, 1, "leg");
   }
   const b = body / 2;
-  group("kubernetes", legs + `<path class="chip" d="M${n(x - b + 1)} ${n(y - b)}H${n(x + b)}V${n(y + b)}H${n(x - b)}V${n(y - b + 1)}z"/>` +
-    `<circle class="dimple" cx="${n(x - b + 1.7)}" cy="${n(y - b + 1.7)}" r="6"/>` +
-    mark("KUBERNETES", x, y - 1.2, 1.1) + mark("K8S-CTRL-100", x, y + 0.6, 0.8) + mark("2652 A1", x, y + 2.2, 0.8));
+  group("skills", legs + `<path class="chip" d="M${n(x - b + 1)} ${n(y - b)}H${n(x + b)}V${n(y + b)}H${n(x - b)}V${n(y - b + 1)}z"/>` +
+    `<circle class="dimple" cx="${n(x - b + 1.7)}" cy="${n(y - b + 1.7)}" r="6"/>` + lamp(x + b - 1.4, y - b + 1.4) +
+    mark("SKILLS", x, y - 1, 2.1, "etch name") + mark("DEVOPS-100", x, y + 2, 0.85) + mark("2652 A1", x, y + 3.6, 0.85));
   const c = b + 0.1;
   for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1]]) silk.push(`M${n(x + sx * (c - 0.6))} ${n(y + sy * c)}H${n(x + sx * c)}V${n(y + sy * (c - 0.6))}`);
   silk.push(`M${n(x - 7.6)} ${n(y - 7.6)}l-7 0l0 -7z`);
   print("U1", x - 10, y - 8.4, 1.05);
 }
 
-/* ---------- Placement ---------- */
+/* ---------- Bigger parts ---------- */
 
 const NC = "";
 const link = (a, b, i) => `${a}:${b}:${i}`;
 const many = (a, b, count, from = 0) => Array.from({ length: count }, (_, i) => link(a, b, i + from));
 
-// USB-C: where the pipeline starts
-const usb = [ground(), ...many("actions", "terraform", 4), NC, NC, ...many("actions", "docker", 4), ground()];
-usb.forEach((net, i) => pad(37.25 + i * 0.5, 7.7, 0.3, 1.3, net, "smd", "actions"));
-for (const [px, py] of [[35.6, 6.6], [44.4, 6.6], [35.6, 2.4], [44.4, 2.4]]) pad(px, py, 1, 1.9, "", "slot");
-group("actions", rect(35.5, -0.9, 9, 7.6, "metal", 0.5) + rect(36.6, 1.2, 1.1, 2.6, "slot-cut", 0.2) + rect(42.3, 1.2, 1.1, 2.6, "slot-cut", 0.2) +
-  mark("GITHUB", 40, 4.6, 0.62, "etch dark") + mark("ACTIONS", 40, 5.6, 0.62, "etch dark"));
-print("J1", 46.4, 7.4, 1.05);
-
-header("J2", 3.5, 11.5, ["3V3", "GND", "PYTHON", "BASH", "RUBY", "PWSH", "YAML", "GIT", "GND", "TERRAGRUNT", "PACKER", "JENKINS", "GITLAB", "CHEF", "CHECKOV", "SNYK", "GND", "5V"], 1);
-header("J3", 76.5, 11.5, ["5V", "GND", "NGINX", "TRAEFIK", "CONSUL", "REDIS", "KAFKA", "HADOOP", "GND", "MYSQL", "POSTGRES", "RABBITMQ", "ELASTIC", "LOGSTASH", "NAGIOS", "ZABBIX", "GND", "3V3"], -1);
-
-soic("U2", "TERRAFORM", 22, 13.5, 16,
-  [...many("terraform", "kubernetes", 6), "tf:a", ground(), ...many("actions", "terraform", 4).reverse(), "tf:b", NC, NC, ground()], "terraform", 3.9, "TF-STATE 16");
-soic("U3", "ANSIBLE", 19, 52.5, 14,
-  ["linux:ansible:0", "linux:ansible:1", ground(), NC, NC, "an:a", NC, ...many("ansible", "kubernetes", 6), ground()], "ansible", 3.9, "PLAY-14");
-soic("U4", "PROMETHEUS", 61.5, 53.5, 16,
-  [...many("prometheus", "grafana", 4), NC, NC, "pr:a", ground(), "pr:b", ...many("kubernetes", "prometheus", 6).reverse(), ground()], "prometheus", 3.9, "TSDB 9100");
-soic("U5", "VAULT", 60, 40.5, 8, [...many("kubernetes", "vault", 2), "va:a", ground(), NC, NC, ...many("kubernetes", "vault", 2, 2)], "vault", 3.9);
-
-// Docker: a radio-style module under a metal can
-for (let i = 0; i < 8; i++) {
-  pad(56 + i * 1.25, 21.8, 0.7, 1.3, i < 6 ? link("docker", "kubernetes", i) : ground(), "smd", "docker");
-  if (i < 6) pad(54, 11.5 + i * 1.25, 1.3, 0.7, i < 4 ? link("actions", "docker", i) : i === 4 ? "do:a" : ground(), "smd", "docker");
+// Intro screen. The text on it is HTML, placed over the board by base.css.
+function screen(x, y, w, h) {
+  const pins = 8;
+  for (let i = 0; i < pins; i++) pad(x + w / 2 + (i - 3.5) * 2.5, y + h - 1.4, 1.5, 1.5, i === 0 ? ground() : i === 1 ? "" : link("display", "skills", i), i ? "round" : "square");
+  under.push(rect(x, y, w, h, "module", 0.8) + rect(x + 1.2, y + 1.2, w - 2.4, h - 4.4, "glass", 0.4));
+  print("DS1", x + 2, y - 1.2, 1.05);
 }
-group("docker", rect(53.7, 9.8, 13.6, 12.2, "module", 0.2) + rect(54.7, 10.6, 11.8, 10.2, "metal", 0.4) +
-  mark("DOCKER", 60.6, 14.7, 1.1, "etch dark") + mark("CONTAINER MODULE", 60.6, 16.9, 0.55, "etch dark") + mark("AMD64/ARM64", 60.6, 18.1, 0.55, "etch dark"));
-print("U6", 60.6, 8.7, 1.05);
 
-// Airflow keeps the schedule, so it is the crystal
-pad(29.4, 48.2, 1.4, 1.2, "airflow:kubernetes:0", "smd", "airflow"); pad(33.6, 48.2, 1.4, 1.2, ground(), "smd", "airflow");
-pad(29.4, 51, 1.4, 1.2, ground(), "smd", "airflow"); pad(33.6, 51, 1.4, 1.2, "airflow:kubernetes:1", "smd", "airflow");
-group("airflow", rect(28.7, 47.6, 5.6, 4, "metal", 0.5) + mark("AIRFLOW", 31.5, 49.2, 0.68, "etch dark") + mark("24.000", 31.5, 50.4, 0.55, "etch dark"));
-print("Y1", 31.5, 52.9, 0.95);
+// Radio-style module under a metal can
+function can(ref, x, y, w, h, side) {
+  const count = Math.floor((w - 3) / 1.25);
+  for (let i = 0; i < count; i++) {
+    const px = x + w / 2 + (i - (count - 1) / 2) * 1.25;
+    pad(px, y + h, 0.7, 1.3, i >= 2 && i < 8 ? link("work", "skills", i) : i % 5 ? NC : ground(), "smd", "work");
+  }
+  for (let i = 0; i < 7; i++) pad(side < 0 ? x : x + w, y + 3 + i * 1.25, 1.3, 0.7, i === 6 ? ground() : NC, "smd", "work");
+  group("work", rect(x, y - 1.4, w, h + 1.6, "module", 0.2) + rect(x + 1, y - 0.6, w - 2, h - 0.4, "metal", 0.4) + lamp(x + w - 2.4, y + 0.8) +
+    mark("WORK", x + w / 2, y + h / 2 - 1.6, 2.4, "etch name dark") + mark("PLATFORM MODULE", x + w / 2, y + h / 2 + 1.4, 0.7, "etch dark") + mark("GCP/AWS/METAL", x + w / 2, y + h / 2 + 2.8, 0.7, "etch dark"));
+  print(ref, x + 1.4, y - 2.5, 1.05);
+}
 
-// Linux sits underneath everything, so it is the power supply
-[["pwr:in", 0], [ground(), 1], ["pwr:sw", 2]].forEach(([net, i]) => pad(14 + i * 2.25, 66.2, 1, 1.5, net, "smd", "linux"));
-pad(16.25, 60.2, 3.2, 1.6, "linux:ansible:0", "smd", "linux");
-group("linux", rect(14.8, 59.8, 2.9, 1.2, "leg") + [0, 1, 2].map(i => rect(13.7 + i * 2.25, 64.9, 0.6, 1.4, "leg")).join("") +
-  rect(12.9, 60.9, 6.7, 4.2, "chip", 0.15) + mark("LINUX", 16.25, 62.6, 1.05) + mark("LTS 3V3", 16.25, 64, 0.6));
-print("U7", 11.7, 63, 1.05, "middle", true);
-pad(22.6, 63.5, 1.3, 3, "pwr:sw"); pad(26.6, 63.5, 1.3, 3, "linux:ansible:1");
-group("", rect(22, 60.9, 5.2, 5.2, "choke", 0.7) + `<circle class="choke-ring" cx="246" cy="635" r="19"/>` + mark("4R7", 24.6, 63.5, 0.9));
-print("L1", 24.6, 59.9, 0.95);
+// Memory card socket with the card pushed in from the top
+function socket(ref, x, y, w, h) {
+  for (let i = 0; i < 8; i++) pad(x + w / 2 + (i - 3.5) * 1.1, y + h + 0.5, 0.7, 1.4, i === 2 ? ground() : i < 7 ? link("projects", "skills", i) : NC, "smd", "projects");
+  for (const px of [x - 0.3, x + w + 0.3]) for (const py of [y + 2, y + h - 1.5]) pad(px, py, 1.2, 1.6, ground(), "smd", "projects");
+  group("projects", rect(x + 1.8, y - 2.6, w - 3.6, 6, "chip", 0.5) + rect(x, y, w, h, "metal", 0.3) +
+    `<path class="crease" d="M${n(x + 1.5)} ${n(y + 1.2)}h${n(w - 3)}M${n(x + 1.5)} ${n(y + h - 1.6)}h${n((w - 3) / 3)}m${n((w - 3) / 3)} 0h${n((w - 3) / 3)}"/>` + lamp(x + w - 1.4, y + 2.4) +
+    mark("PROJECTS", x + w / 2, y + h / 2 - 0.6, 1.8, "etch name dark") + mark("PUSH CARD", x + w / 2, y + h / 2 + 2, 0.7, "etch dark"));
+  print(ref, x - 1.6, y + h + 0.8, 1.05);
+}
+
+// Camera on a flat cable connector
+function camera(ref, x, y) {
+  for (let i = 0; i < 12; i++) pad(x - 2.75 + i * 0.5, y + 8.7, 0.3, 1.3, i % 4 === 3 ? ground() : i < 7 ? link("photos", "skills", i) : NC, "smd", "photos");
+  group("photos", rect(x - 4, y + 4, 8, 4.4, "flex") + rect(x - 3.7, y + 6.6, 7.4, 1.9, "chip", 0.2) + rect(x - 6.5, y - 6.5, 13, 11.6, "chip", 0.6) +
+    `<circle class="lens-ring" cx="${n(x)}" cy="${n(y - 2.2)}" r="36"/><circle class="lens" cx="${n(x)}" cy="${n(y - 2.2)}" r="24"/><circle class="lens-eye" cx="${n(x)}" cy="${n(y - 2.2)}" r="11"/><circle class="glint" cx="${n(x - 0.9)}" cy="${n(y - 3.2)}" r="4"/>` +
+    lamp(x + 5.4, y - 5.4) + mark("PHOTOS", x, y + 3.4, 1.6, "etch name"));
+  print(ref, x - 6.6, y + 7, 1.05);
+}
+
+// USB-C on the top edge
+function usb(ref, x) {
+  for (let i = 0; i < 12; i++) pad(x - 2.75 + i * 0.5, 7.7, 0.3, 1.3, i === 0 || i === 11 ? ground() : i < 5 ? link("github", TALL ? "skills" : "actions", i) : i === 5 || i === 6 ? `cc:${i - 4}` : NC, "smd", "github");
+  for (const sx of [-4.4, 4.4]) for (const sy of [6.6, 2.4]) pad(x + sx, sy, 1, 1.9, "", "slot");
+  group("github", rect(x - 4.5, -0.9, 9, 7.6, "metal", 0.5) + rect(x - 3.4, 0.6, 1.1, 2.2, "slot-cut", 0.2) + rect(x + 2.3, 0.6, 1.1, 2.2, "slot-cut", 0.2) + mark("GITHUB", x, 4.7, 1.2, "etch name dark"));
+  print(ref, x - 6.6, 5.4, 1.05);
+}
+
+// Network socket on the top or bottom edge
+function socket8(ref, x, top) {
+  const y = top ? 5 : H - 5, d = top ? 1 : -1;
+  for (let i = 0; i < 8; i++) pad(x + (i - 3.5) * 1.25, y + d * (i % 2 ? 8.6 : 7), 0.9, 0.9, i < 4 ? link("linkedin", "skills", i) : i === 4 ? ground() : NC, "round", "linkedin");
+  group("linkedin", rect(x - 7.5, y - 6, 15, 12, "metal", 0.3) + rect(x - 5.2, top ? y - 6 : y + 3.6, 10.4, 2.4, "slot-cut", 0.2) +
+    `<rect class="link-up" x="${n(x - 6.9)}" y="${n(top ? y - 5.6 : y + 4)}" width="11" height="16"/><rect class="link-on" x="${n(x + 5.8)}" y="${n(top ? y - 5.6 : y + 4)}" width="11" height="16"/>` +
+    mark("LINKEDIN", x, y + d * 1.2, 1.5, "etch name dark"));
+  print(ref, x - 9, y + d * 5, 1.05);
+}
+
+function regulator(x, y, out, sw) {
+  [["pwr:in", 0], [ground(), 1], [sw, 2]].forEach(([net, i]) => pad(x - 2.25 + i * 2.25, y + 3.2, 1, 1.5, net, "smd", "linux"));
+  pad(x, y - 2.8, 3.2, 1.6, out, "smd", "linux");
+  group("linux", rect(x - 1.45, y - 3.2, 2.9, 1.2, "leg") + [0, 1, 2].map(i => rect(x - 2.55 + i * 2.25, y + 1.9, 0.6, 1.4, "leg")).join("") +
+    rect(x - 3.35, y - 2.1, 6.7, 4.2, "chip", 0.15) + mark("LINUX", x, y - 0.4, 0.95) + mark("LTS 3V3", x, y + 1, 0.6));
+  print("U7", x - 4.5, y, 1.05, "middle", true);
+}
+
+function crystal(x, y) {
+  pad(x - 2.1, y - 1.4, 1.4, 1.2, "airflow:skills:0", "smd", "airflow"); pad(x + 2.1, y - 1.4, 1.4, 1.2, ground(), "smd", "airflow");
+  pad(x - 2.1, y + 1.4, 1.4, 1.2, ground(), "smd", "airflow"); pad(x + 2.1, y + 1.4, 1.4, 1.2, "airflow:skills:1", "smd", "airflow");
+  group("airflow", rect(x - 2.8, y - 2, 5.6, 4, "metal", 0.5) + mark("AIRFLOW", x, y - 0.4, 0.68, "etch dark") + mark("24.000", x, y + 0.8, 0.55, "etch dark"));
+  print("Y1", x, y + 3.3, 0.95);
+}
 
 // Cloud providers on the card edge
-for (let i = 0; i < 8; i++) {
-  pad(32.5 + i, 67.9, 0.65, 3.6, i < 6 ? link("kubernetes", "gcp", i) : i === 6 ? "terraform:gcp" : ground(), "finger", "gcp");
-  pad(43 + i, 67.9, 0.65, 3.6, i < 6 ? link("kubernetes", "aws", i) : i === 6 ? "terraform:aws" : ground(), "finger", "aws");
+function fingers(id, x) {
+  for (let i = 0; i < 8; i++) pad(x + i, H - 2.1, 0.65, 3.6, i < 4 ? link("skills", id, i) : i < 6 ? link("terraform", id, i) : i === 6 ? NC : ground(), "finger", id);
+  group(id, `<path class="silk" d="${text(id.toUpperCase(), x + 3.5, H - 5, 1.2)}"/><rect class="hit" x="${n(x - 0.5)}" y="${n(H - 6)}" width="80" height="60"/>`);
 }
-group("gcp", `<path class="silk" d="${text("GCP", 36, 65, 1.2)}"/><rect class="hit" x="320" y="640" width="80" height="60"/>`);
-group("aws", `<path class="silk" d="${text("AWS", 46.5, 65, 1.2)}"/><rect class="hit" x="425" y="640" width="80" height="60"/>`);
 
-// Grafana shows what Prometheus sees, so it is the row of lights
-for (let i = 0; i < 4; i++) {
-  chip2(`R${8 + i}`, 57.5 + i * 3, 60, link("prometheus", "grafana", i), `led:${i}`, true, "r", "471", -1);
-  chip2(`D${1 + i}`, 57.5 + i * 3, 64, `led:${i}`, "", true, "led", "", -1, "grafana");
+/* ---------- Placement ---------- */
+
+let fiducials;
+if (TALL) {
+  fiducials = [[10, 15], [54, 131]];
+  usb("J1", 19); socket8("J4", 43, true);
+  screen(4, 18.5, 56, 31);
+  can("U6", 5, 55, 25, 14, -1);
+  socket("J5", 36.5, 56, 21, 12);
+  header("J2", 3.5, 76, ["GND", "PYTHON", "BASH", "GIT", "JENKINS", "CHEF", "PACKER", "SNYK", "3V3"], 1);
+  header("J3", 60.5, 76, ["GND", "KAFKA", "HADOOP", "REDIS", "POSTGRES", "ELASTIC", "GRAFANA", "VAULT", "5V"], -1);
+  soic("U3", "EXPERIENCE", 17, 107, 28, Array.from({ length: 28 }, (_, i) => i > 15 && i < 24 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
+  camera("CAM1", 50, 104.5);
+  crystal(35.5, 98.5);
+  const tools = (name, x, ref, nets, second) => soic(ref, name.toUpperCase(), x, 122.5, 14, nets, name, 3.9, second);
+  tools("terraform", 13, "U2", [link("terraform", "gcp", 4), link("terraform", "gcp", 5), link("terraform", "aws", 4), link("terraform", "aws", 5), NC, "tf:a", ground(), ...many("terraform", "skills", 4), NC, NC, ground()], "STATE-14");
+  tools("docker", 31.5, "U4", [ground(), NC, NC, NC, NC, "do:a", NC, ...many("docker", "kubernetes", 2), ...many("docker", "skills", 4), ground()], "OCI-14");
+  tools("kubernetes", 50, "U5", [ground(), NC, "ku:a", NC, NC, NC, NC, NC, ...many("kubernetes", "skills", 4), ...many("docker", "kubernetes", 2).reverse()], "K8S-14");
+  fingers("gcp", 22); fingers("aws", 33);
+  chip2("C1", 13, 128.6, "tf:a", ""); chip2("C2", 47, 128.6, "ku:a", "", false, "c"); chip2("C3", 41.5, 116.5, "do:a", "", false, "c");
+  chip2("C8", 17, 73.5, "dc:0", ""); chip2("C9", 43.5, 73.3, "dc:1", ""); chip2("C10", 45.5, 93.5, "dc:2", ""); chip2("C11", 21, 93.5, "dc:3", "");
+  chip2("R1", 8.5, 9.5, "cc:1", "", true, "r", "512"); chip2("R2", 29.5, 11.5, "cc:2", "", true, "r", "512");
+  print("TOMWIGLEY.COM", 32, 71.6, 0.8);
+} else {
+  fiducials = [[10, 4], [134, 75.5]];
+  usb("J1", 75);
+  screen(19, 7, 48, 31);
+  header("J2", 3.5, 14.5, ["3V3", "GND", "PYTHON", "BASH", "RUBY", "PWSH", "YAML", "GIT", "GND", "TERRAGRUNT", "PACKER", "JENKINS", "GITLAB", "CHEF", "CHECKOV", "SNYK", "GND", "5V"], 1);
+  header("J3", 140.5, 14.5, ["5V", "GND", "NGINX", "TRAEFIK", "CONSUL", "REDIS", "KAFKA", "HADOOP", "GND", "MYSQL", "POSTGRES", "RABBITMQ", "ELASTIC", "LOGSTASH", "NAGIOS", "ZABBIX", "GND", "3V3"], -1);
+  can("U6", 84.5, 7, 21, 14, -1);
+  socket("J5", 110, 7.5, 17, 13);
+  camera("CAM1", 121, 36.5);
+  soic("U3", "EXPERIENCE", 34, 52, 28, Array.from({ length: 28 }, (_, i) => i > 13 && i < 22 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
+  soic("U10", "ACTIONS", 75, 18, 8, [...many("actions", "terraform", 2), ...many("actions", "skills", 2), ...many("github", "actions", 4, 1).reverse()], "actions", 3.9, "CI/CD");
+  soic("U2", "TERRAFORM", 100, 31.5, 16, [...many("terraform", "skills", 4), link("terraform", "gcp", 4), link("terraform", "gcp", 5), link("terraform", "aws", 4), link("terraform", "aws", 5), ground(), "tf:a", NC, NC, NC, ...many("actions", "terraform", 2).reverse(), NC], "terraform", 3.9, "TF-STATE 16");
+  soic("U5", "VAULT", 98, 45, 8, [...many("vault", "skills", 2), "va:a", ground(), NC, NC, ...many("vault", "skills", 2, 2)], "vault");
+  soic("U4", "PROMETHEUS", 109, 56, 16, [...many("prometheus", "grafana", 4), NC, "pr:a", NC, ground(), "pr:b", NC, NC, ...many("prometheus", "skills", 4), ground()], "prometheus", 3.9, "TSDB 9100");
+  soic("U8", "KUBERNETES", 56, 47, 16, [...many("kubernetes", "docker", 4), NC, NC, "ku:a", ground(), ...many("kubernetes", "skills", 6), NC, ground()], "kubernetes", 3.9, "K8S-16");
+  soic("U9", "DOCKER", 56, 59, 14, [...many("docker", "ansible", 2), NC, NC, NC, "do:a", ground(), ...many("docker", "skills", 3), ...many("kubernetes", "docker", 4).reverse()], "docker", 3.9, "OCI-14");
+  soic("U11", "ANSIBLE", 49, 71, 14, ["linux:ansible:1", NC, NC, NC, NC, "an:a", ground(), ...many("ansible", "skills", 3), ...many("docker", "ansible", 2), NC, "linux:ansible:0"], "ansible", 3.9, "PLAY-14");
+  regulator(24, 70, "linux:ansible:0", "pwr:sw");
+  pad(32, 71, 1.3, 3, "pwr:sw"); pad(36, 71, 1.3, 3, "linux:ansible:1");
+  group("", rect(31.4, 68.4, 5.2, 5.2, "choke", 0.7) + `<circle class="choke-ring" cx="340" cy="710" r="19"/>` + mark("4R7", 34, 71, 0.9));
+  print("L1", 34, 67.3, 0.95);
+  crystal(68, 63.5);
+  fingers("gcp", 71); fingers("aws", 82);
+  socket8("J4", 122, false);
+  for (let i = 0; i < 4; i++) {
+    chip2(`R${8 + i}`, 100.5 + i * 3, 63.5, link("prometheus", "grafana", i), `led:${i}`, true, "r", "471", -1);
+    chip2(`D${1 + i}`, 100.5 + i * 3, 67.5, `led:${i}`, "", true, "led", "", -1, "grafana");
+  }
+  group("grafana", `<path class="silk" d="${text("GRAFANA", 105, 70.8, 1.05)}"/><rect class="hit" x="990" y="655" width="120" height="65"/>`);
+  chip2("R1", 69.5, 12, "cc:1", "", true, "r", "512"); chip2("R2", 81, 12, "cc:2", "", true, "r", "512", 1);
+  chip2("C1", 109, 29, "tf:a", "", true, "c", "", 1); chip2("C2", 104, 48.5, "va:a", "", false); chip2("C3", 117.5, 52, "pr:b", "", false);
+  chip2("C4", 117, 60.5, "pr:a", "", true, "c", "", 1); chip2("C5", 64, 52.5, "ku:a", "", false, "c", "", 1); chip2("C6", 63.5, 67.5, "do:a", "", true); chip2("C7", 57, 75.5, "an:a", "", true, "c", "", 1);
+  chip2("C8", 68.5, 36.5, "dc:0", "", true); chip2("C9", 89.5, 38, "dc:1", ""); chip2("C10", 89.5, 58.5, "dc:2", "", false, "c", "", 1); chip2("C11", 78, 59.6, "dc:3", "", false, "c", "", 1);
+  chip2("C12", 17, 71, "pwr:in", "", true); chip2("C13", 40.3, 75.8, "linux:ansible:1", "", true, "c", "", 1);
+  print("TOMWIGLEY.COM", 100, 74.5, 1.35); print("REV 1.0", 100, 76.6, 0.95);
 }
-group("grafana", `<path class="silk" d="${text("GRAFANA", 62, 66.9, 1.05)}"/><rect class="hit" x="560" y="622" width="120" height="58"/>`);
-
-// Everything small: decoupling, pull-ups and filters
-chip2("C1", 13.5, 13, "tf:b", "", true, "c"); chip2("C2", 30.5, 15.5, "tf:a", "", true, "c", "", 1);
-chip2("C3", 49.5, 14.5, "do:a", "", true, "c"); chip2("R1", 33, 10.5, "cc:1", "", true, "r", "512"); chip2("R2", 47.7, 10.5, "cc:2", "", true, "r", "512", 1);
-usb[5] = "cc:1"; usb[6] = "cc:2";
-pads.filter(p => p.y === 7.7).slice(5, 7).forEach((p, i) => { p.net = `cc:${i + 1}`; nets[p.net].pads.push(p); });
-chip2("C4", 25.5, 49.5, "an:a", "", true, "c"); chip2("C5", 66.3, 48.6, "pr:b", "", false, "c"); chip2("C6", 70, 58.3, "pr:a", "", true, "c", "", 1);
-chip2("C7", 65.3, 44.6, "va:a", "", false, "c", "", 1);
-chip2("C8", 29.5, 25.2, "dc:0", "", false, "c"); chip2("C9", 51.5, 26, "dc:1", "", false, "c"); chip2("C10", 50.8, 45.3, "dc:2", "", false, "c", "", 1); chip2("C11", 27.6, 44.2, "dc:3", "", false, "c", "", 1);
-chip2("C12", 9.5, 64, "pwr:in", "", true, "c"); chip2("C13", 29.8, 63.3, "linux:ansible:1", "", true, "c", "", 1);
-chip2("R3", 53.5, 49, "rs:0", "rs:1", true, "r", "103", 1); chip2("R4", 71, 64, "rs:2", "", true, "r", "0", 1);
-[["TP1", 54.5, 33, "tp:0"], ["TP2", 54.5, 36, "tp:1"], ["TP3", 25.5, 33, "tp:2"]].forEach(([ref, x, y, net]) => { pad(x, y, 1.1, 1.1, net, "test"); print(ref, x, y - 1.3, 0.75); });
-
-// Pins on the processor, in an order that keeps the tracks short
-const pins = labels => labels.map(l => `${l}:kubernetes`);
-quad.left = [...pins(["python", "bash", "ruby", "pwsh", "yaml", "git"]), "", "tp:2", "", ...pins(["terragrunt", "packer", "jenkins", "gitlab", "chef", "checkov", "snyk"]), "", ...many("ansible", "kubernetes", 6), "dc:3"];
-quad.right = ["dc:1", ...pins(["nginx", "traefik", "consul", "redis", "kafka", "hadoop"]), "tp:0", ...pins(["mysql", "postgres", "rabbitmq", "elastic", "logstash", "nagios", "zabbix"]), "tp:1", "", ...many("kubernetes", "vault", 4), "", "rs:0", "dc:2"];
-quad.top = ["dc:0", "", ...many("terraform", "kubernetes", 6), "", "", "", "", "", "", "", ...many("docker", "kubernetes", 6), "", "", ""];
-quad.bottom = ["", "airflow:kubernetes:0", "airflow:kubernetes:1", "", "", ...many("kubernetes", "gcp", 6), "", ...many("kubernetes", "aws", 6), ...many("kubernetes", "prometheus", 6)];
 processor();
-// Terraform also reaches the clouds directly
-pad(26.4, 20.2, 0.6, 0.6, "terraform:gcp", "test", "terraform"); pad(28, 20.2, 0.6, 0.6, "terraform:aws", "test", "terraform");
-
-print("PLATFORM BOARD", 40, 56.4, 1.35); print("REV 1.0", 40, 58.4, 0.95);
 
 /* ---------- Router: A* on two layers, ripping up tracks that block others ---------- */
 
@@ -245,7 +328,7 @@ for (const p of pads) {
       fixed[0][y * NX + x] = id; if (through) fixed[1][y * NX + x] = id;
     }
 }
-const holes = [[3.5, 4], [76.5, 4], [3.5, 66], [76.5, 66]];
+const holes = [[3.5, 4], [W - 3.5, 4], [3.5, H - 4], [W - 3.5, H - 4]];
 for (const [hx, hy] of holes) for (let i = 0; i < N; i++) if (Math.hypot((i % NX) * GRID - hx, Math.floor(i / NX) * GRID - hy) < 2.6) fixed[0][i] = fixed[1][i] = 32000;
 
 const DIR = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -363,23 +446,19 @@ const finish = p => /round|square|slot|finger|test/.test(p.kind) ? "gold" : "tin
 const circles = (list, r, cls) => `<path class="${cls}" d="${list.map(([x, y]) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0`).join("")}"/>`;
 const all = tracks.map(t => t.top).join("");
 
-const svg = `<svg class="board" viewBox="-6 -12 812 718" role="img" aria-label="${LABEL}">
-<defs>
-<linearGradient id="b-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dcda"/><stop offset=".5" stop-color="#b9bebb"/><stop offset="1" stop-color="#989e9b"/></linearGradient>
-<linearGradient id="b-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33383a"/><stop offset=".25" stop-color="#22262a"/><stop offset="1" stop-color="#17191b"/></linearGradient>
-<linearGradient id="b-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b7a50"/><stop offset="1" stop-color="#125f3d"/></linearGradient>
-</defs>
-<rect class="edge" width="800" height="700" rx="26"/>
-<rect class="pour" x="5" y="5" width="790" height="690" rx="22"/>
+const svg = `<svg class="board board--${TALL ? "tall" : "wide"}" viewBox="-6 -14 ${W * S + 12} ${H * S + 28}" role="group" aria-label="Circuit board. Each large part opens a section.">
+<rect class="edge" width="${W * S}" height="${H * S}" rx="26"/>
+<rect class="pour" x="5" y="5" width="${W * S - 10}" height="${H * S - 10}" rx="22"/>
 <path class="gap" d="${all}"/>
 ${pads.filter(p => !/^gnd/.test(p.net)).map(p => padShape(p, 0.22, "cut")).join("")}
 <path class="wire" d="${all}${stubs.join("")}"/>
 ${circles(vias, 0.32, "ring")}${circles(vias, 0.15, "drill")}
 ${tracks.map(t => { const [a, b] = t.name.split(":"); return b && !/^(\d|a|b|in|sw)$/.test(b) ? `<path class="net" data-from="${a}" data-to="${b}" d="${t.top}${t.bottom}"/>` : ""; }).join("\n")}
+${under.join("")}
 ${pads.map(p => padShape(p, 0, finish(p))).join("")}
-${pads.filter(p => p.kind === "round" || p.kind === "square").map(p => `<circle class="hole" cx="${n(p.x)}" cy="${n(p.y)}" r="5"/>`).join("")}
+${pads.filter(p => p.kind === "round" || p.kind === "square").map(p => `<circle class="hole" cx="${n(p.x)}" cy="${n(p.y)}" r="${n(p.w * 0.29)}"/>`).join("")}
 ${holes.map(([x, y]) => `<circle class="gold" cx="${n(x)}" cy="${n(y)}" r="23"/><circle class="hole" cx="${n(x)}" cy="${n(y)}" r="16"/>`).join("")}
-${[[9.5, 4], [53.8, 66.8]].map(([x, y]) => `<circle class="cut" cx="${n(x)}" cy="${n(y)}" r="10"/><circle class="tin" cx="${n(x)}" cy="${n(y)}" r="5"/>`).join("")}
+${fiducials.map(([x, y]) => `<circle class="cut" cx="${n(x)}" cy="${n(y)}" r="10"/><circle class="tin" cx="${n(x)}" cy="${n(y)}" r="5"/>`).join("")}
 <path class="silk" d="${silk.join("")}"/>
 ${over.join("\n")}
 </svg>

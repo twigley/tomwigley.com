@@ -467,33 +467,10 @@ main:has(.profile) {
 	max-width: 65ch;
 }
 
-.profile__intro,
 .profile__section {
 	display: grid;
 	margin: 0 calc(var(--space) * -2);
 	padding: calc(var(--space) * 2);
-}
-
-.profile__intro {
-	gap: calc(var(--space) * 2);
-	align-items: center;
-	background-color: var(--color-header);
-	color: var(--color-header-text);
-}
-
-.profile__intro a[href] {
-	color: var(--color-accent);
-	font-weight: 600;
-}
-
-.profile__lead {
-	max-width: 21ch;
-	margin-bottom: calc(var(--space) * 1.25);
-	font-size: clamp(1.75rem, 3.4vw, 2.75rem);
-	font-weight: 600;
-	letter-spacing: -0.015em;
-	line-height: 1.14;
-	text-wrap: balance;
 }
 
 .profile__section {
@@ -505,7 +482,6 @@ main:has(.profile) {
 }
 
 .profile__section > *,
-.profile__intro > *,
 .cards > * {
 	min-width: 0;
 }
@@ -546,12 +522,71 @@ main:has(.profile) {
 
 /* Circuit board, drawn by scripts/board.js */
 
+.desk {
+	position: relative;
+	margin: 0 calc(var(--space) * -2);
+	padding: 0 calc(var(--space) * 0.75) calc(var(--space) * 2);
+	overflow: clip;
+	background-color: var(--color-header);
+}
+
+/* The screen text is sized in cqw, so it scales with the board */
+.desk__board {
+	container-type: inline-size;
+	position: relative;
+	max-width: 36rem;
+	margin: 0 auto;
+}
+
 .board {
 	display: block;
 	width: 100%;
-	max-width: 48rem;
-	margin: 0 auto;
 	filter: drop-shadow(0 1rem 1rem rgb(2 18 12 / 0.55));
+}
+
+.board__defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+}
+
+.board--wide {
+	display: none;
+}
+
+.screen {
+	position: absolute;
+	top: 15.6%;
+	left: 9.2%;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	width: 81.6%;
+	height: 19.4%;
+	padding: 2.6cqw 3cqw;
+	color: #dff5e6;
+}
+
+.screen p {
+	margin: 0;
+}
+
+.profile__lead {
+	font-size: 4.7cqw;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+}
+
+.screen__hint {
+	color: var(--color-accent);
+	font-family: var(--font-mono);
+	font-size: 3cqw;
+}
+
+html:not(.js) .screen__hint,
+.js .profile > .profile__section {
+	display: none;
 }
 
 .board .edge { fill: #a9a273; }
@@ -588,6 +623,15 @@ main:has(.profile) {
 .board .body-led { fill: #f3f1e4; }
 .board .glow { fill: #f0c75e; }
 .board .hit { fill: transparent; }
+.board .glass { fill: #07130e; }
+.board .crease { fill: none; stroke: #7e8481; stroke-width: 1.5; }
+.board .flex { fill: #a8742c; }
+.board .lens-ring { fill: #2b3033; stroke: #0b0c0d; stroke-width: 2; }
+.board .lens { fill: #10202c; }
+.board .lens-eye { fill: #244a66; }
+.board .glint { fill: #b9d6e6; }
+.board .link-up { fill: #57c26b; }
+.board .link-on { fill: #e3a33a; }
 .board .etch {
 	fill: none;
 	stroke: #a3aaa7;
@@ -597,11 +641,110 @@ main:has(.profile) {
 }
 .board .fine { stroke-width: 0.6; }
 .board .dark { stroke: #4a504d; }
+.board .name { stroke: #f2f5f0; stroke-width: 2.6; }
+.board .name.dark { stroke: #23302a; }
+
+/* Parts that open a section */
+
+.board .lamp {
+	fill: var(--color-accent);
+	stroke: #7a5a14;
+	stroke-width: 1;
+	animation: lamp 2.4s ease-in-out infinite;
+}
+
+.board .part--link {
+	cursor: pointer;
+	outline: none;
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: transform var(--transition-time), filter var(--transition-time);
+}
+
+.board .part--link:hover,
+.board .part--link:focus-visible {
+	transform: scale(1.04);
+	filter: drop-shadow(0 0 5px var(--color-accent)) drop-shadow(0 6px 6px rgb(2 18 12 / 0.6));
+}
+
+@keyframes lamp {
+	50% { opacity: 0.25; }
+}
 
 .board .net.is-on { stroke: var(--color-accent); }
 .board .part.is-on .etch:not(.dark),
 .board .part.is-on .silk { stroke: var(--color-accent); }
 .board .part.is-on .dark { stroke: #7a4b00; }
+
+/* Preview shown beside a part on hover */
+
+.peek {
+	position: absolute;
+	z-index: 2;
+	width: 17rem;
+	padding: 0.75rem 1rem;
+	border-left: 3px solid var(--color-accent);
+	background-color: #07130e;
+	color: #dff5e6;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+	pointer-events: none;
+}
+
+.peek ul {
+	list-style: none;
+}
+
+/* A section, opened over the board */
+
+.sheet {
+	width: min(68rem, 100% - 1.5rem);
+	max-width: none;
+	max-height: calc(100dvh - 1.5rem);
+	margin: auto;
+	border: 0;
+	border-top: 4px solid var(--color-accent);
+	background-color: var(--color-background);
+	color: var(--color-text);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+	background-color: rgb(4 20 14 / 0.7);
+}
+
+.sheet .profile__section {
+	margin: 0;
+	background: none;
+}
+
+.sheet h2 {
+	padding-right: 5rem;
+	scroll-margin-top: 4rem;
+}
+
+.sheet__close {
+	position: sticky;
+	z-index: 1;
+	top: 0.75rem;
+	display: block;
+	margin: 0.75rem 0.75rem -3rem auto;
+	padding: 0.5rem 1rem;
+	border: 0;
+	background-color: var(--color-header);
+	color: var(--color-header-text);
+	font: 600 0.8125rem var(--font-mono);
+	cursor: pointer;
+}
+
+.sheet__close:hover {
+	color: var(--color-accent);
+}
+
+html:has(.sheet[open]) {
+	overflow: hidden;
+}
 
 @media (min-width: 540px) {
 
@@ -622,17 +765,54 @@ main:has(.profile) {
 		grid-column: 2 / span 3;
 	}
 
-	.profile__intro {
-		grid-template-columns: 5fr 7fr;
-	}
-
 	.profile__section {
 		grid-template-columns: 1fr 3fr;
 	}
 
 }
 
+/* Wide screens get the landscape board, sized to fit the window */
+@media (min-width: 900px) {
+
+	.desk__board {
+		max-width: max(54rem, min(100rem, (100svh - 9rem) * 1.75));
+	}
+
+	.board--wide {
+		display: block;
+	}
+
+	.board--tall {
+		display: none;
+	}
+
+	.screen {
+		top: 11.4%;
+		left: 14.7%;
+		width: 31%;
+		height: 30.7%;
+		padding: 1.3cqw 1.5cqw;
+	}
+
+	.profile__lead {
+		font-size: 2cqw;
+	}
+
+	.screen__hint {
+		font-size: 1.05cqw;
+	}
+
+	.profile__section {
+		grid-template-columns: 1fr 4fr;
+	}
+
+}
+
 @media (prefers-reduced-motion: reduce) {
+
+	.board .lamp {
+		animation: none;
+	}
 
 	:root,
 	body {
