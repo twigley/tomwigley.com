@@ -1,4 +1,4 @@
-// Everything the site says. Edit this file to change the text.
+// Everything the site says, except the skills, which are in src/skills.js. Edit this file to change the text.
 export default {
   name: "Tom Wigley",
   title: "Tom Wigley, platform and DevOps engineer",
@@ -86,13 +86,5 @@ export default {
     { dates: "Feb 2016 to Oct 2020", role: "DevOps Engineer", employer: "Sky" },
     { dates: "Sep 2012 to Feb 2016", role: "Hosting Technical Operations Engineer", employer: "Vodafone" },
     { dates: "Oct 2009 to Sep 2012", role: "Technical support, first to third line", employer: "Dixons Retail, then Reapit" }
-  ],
-
-  skills: [
-    { group: "Cloud and platforms", items: "GCP, AWS, Kubernetes, Docker, Linux" },
-    { group: "Automation", items: "Terraform, Terragrunt, Ansible, Chef, GitHub Actions, Jenkins" },
-    { group: "Languages", items: "Python, Bash, Ruby, PowerShell" },
-    { group: "Data", items: "Hadoop, Kafka, Airflow, PostgreSQL" },
-    { group: "Monitoring and security", items: "Prometheus, Grafana, Elasticsearch, Vault, Snyk" }
   ]
 };
