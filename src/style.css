@@ -159,6 +159,36 @@ ul {
 	color: #0a1b26;
 }
 
+/* The boot sequence covers the display until it is done. src/screen.js runs it. */
+.js .screen:not(.is-ready) > .screen__lead,
+.js .screen:not(.is-ready) > .screen__hint {
+	opacity: 0;
+}
+
+.screen__boot {
+	position: absolute;
+	inset: 0;
+	padding: calc(var(--dot) * 4);
+	color: #9fe3b4;
+	font: inherit;
+	white-space: pre;
+}
+
+.screen__boot b {
+	color: #f0c75e;
+	font-weight: inherit;
+}
+
+.screen__bar {
+	position: absolute;
+	right: calc(var(--dot) * 4);
+	bottom: calc(var(--dot) * 4);
+	left: calc(var(--dot) * 4);
+	height: calc(var(--dot) * 6);
+	border: var(--dot) solid #9fe3b4;
+	background: linear-gradient(#f0c75e, #f0c75e) no-repeat 0 0 / 0 100%;
+}
+
 /* Red, green and blue stripes, only where the pixels are fine enough to draw them cleanly */
 @media (min-resolution: 1.5dppx) {
 	.screen {
@@ -282,6 +312,17 @@ html:not(.js) .screen__hint,
 	transform: scale(1.04);
 	filter: drop-shadow(0 0 5px var(--accent)) drop-shadow(0 6px 6px rgb(2 18 12 / 0.6));
 }
+
+.board .reset {
+	cursor: pointer;
+	outline: none;
+}
+
+.board .reset:focus-visible .knob { stroke: var(--accent); stroke-width: 4; }
+.board .reset .knob { transform-box: fill-box; transform-origin: center; transition: transform 0.1s; }
+.board .reset:hover .knob { fill: #34393c; }
+.board .reset:active .knob,
+.board .reset.is-down .knob { fill: #0c0e0f; transform: scale(0.88); }
 
 @keyframes lamp {
 	50% { opacity: 0.25; }
