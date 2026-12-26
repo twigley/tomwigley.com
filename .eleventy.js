@@ -1,3 +1,5 @@
+const fs = require("fs/promises");
+const path = require("path");
 const { DateTime } = require("luxon");
 const CleanCSS = require("clean-css");
 const UglifyJS = require("uglify-js");
@@ -10,7 +12,18 @@ const Image = require("@11ty/eleventy-img");
 const MarkdownIt = require("markdown-it");
 const mdRender = new MarkdownIt();
 
+// Converted photos are kept here, because Cloudflare Pages can keep .cache between builds
+const imageCache = ".cache/images/";
+const imageOutput = "_site/assets/images/";
+
 module.exports = function(eleventyConfig) {
+
+  // Copy the converted images this build used into the site
+  const usedImages = new Set();
+  eleventyConfig.on("eleventy.after", async () => {
+    await fs.mkdir(imageOutput, { recursive: true });
+    await Promise.all([...usedImages].map(file => fs.copyFile(file, path.join(imageOutput, path.basename(file)))));
+  });
 
   eleventyConfig.addFilter("renderUsingMarkdown", function(rawString) {
     return mdRender.renderInline(rawString);
@@ -67,7 +80,7 @@ module.exports = function(eleventyConfig) {
       sharpAvifOptions: { quality: outputQualityAvif },
       formats: outputFormats,
       urlPath: "/assets/images/",
-      outputDir: "./_site/assets/images/",
+      outputDir: imageCache,
       cacheOptions: {
         // If image is a remote URL, this is the amount of time before 11ty fetches a fresh copy
         duration: "5y",
@@ -75,6 +88,8 @@ module.exports = function(eleventyConfig) {
         removeUrlQueryParams: true,
       },
     });
+
+    Object.values(metadata).flat().forEach(image => usedImages.add(image.outputPath));
 
     let lowsrc = (metadata.jpeg || metadata.png)[0];
 
