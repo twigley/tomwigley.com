@@ -76,7 +76,7 @@ module.exports = function(eleventyConfig) {
       },
     });
 
-    let lowsrc = metadata.jpeg[0];
+    let lowsrc = (metadata.jpeg || metadata.png)[0];
 
     let orientation;
 

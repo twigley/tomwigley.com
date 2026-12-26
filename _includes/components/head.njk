@@ -41,7 +41,7 @@
     {% set googleFontSymbolUrl = "https://fonts.googleapis.com/css2?family=Inter&display=swap&text=↑→↓←" %}
     {% googleFontsCss googleFontSymbolUrl %}
     {%- if (settings.theme.theme_typography.font != "system" and settings.theme.theme_typography.font != "") -%}
-      {% set googleFontUrl = "https://fonts.googleapis.com/css2?family=" + settings.theme.theme_typography.font | formatGoogleFontName or 'Inter' + "&display=swap" %}
+      {% set googleFontUrl = "https://fonts.googleapis.com/css2?family=" + (settings.theme.theme_typography.font | formatGoogleFontName) + ":wght@400..700&family=" + (settings.theme.theme_typography.font_mono | formatGoogleFontName) + ":wght@400..700&display=swap" %}
       {% googleFontsCss googleFontUrl %}
     {%- endif -%}
     {{ css | cssmin | safe }}

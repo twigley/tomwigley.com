@@ -1,0 +1,34 @@
+{# Decorative circuit board linking the tools listed in _data/board.yaml #}
+{% macro pads(part) %}
+  {% set cols = ((part.w - 12) / 16) | round(0, "floor") %}
+  {% set startX = part.x + (part.w - (cols - 1) * 16) / 2 - 3.5 %}
+  {% for i in range(0, cols) %}
+    <rect x="{{ startX + i * 16 }}" y="{{ part.y - 6 }}" width="7" height="9" /><rect x="{{ startX + i * 16 }}" y="{{ part.y + part.h - 3 }}" width="7" height="9" />
+  {% endfor %}
+  {% if part.main %}
+    {% for i in range(0, 9) %}
+      <rect x="{{ part.x - 6 }}" y="{{ part.y + 7.5 + i * 16 }}" width="9" height="7" /><rect x="{{ part.x + part.w - 3 }}" y="{{ part.y + 7.5 + i * 16 }}" width="9" height="7" />
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
+<svg class="board" viewBox="0 0 480 520" role="img" aria-label="{{ board.label }}">
+  <rect class="board__edge" x="2" y="2" width="476" height="516" rx="16" />
+  {% for hole in [[20, 22], [460, 22], [20, 506], [460, 506]] %}
+    <circle class="board__hole" cx="{{ hole[0] }}" cy="{{ hole[1] }}" r="6" />
+  {% endfor %}
+  {% for track in board.tracks %}
+    <g class="board__track{{ " board__track--under" if track.under }}" data-from="{{ track.from }}" data-to="{{ track.to }}">
+      <path d="{{ track.d }}" />
+      {% if not track.under %}<path class="board__pulse" d="{{ track.d }}" pathLength="1" style="animation-delay: {{ loop.index0 * 0.16 }}s" />{% endif %}
+      {% for via in track.vias %}<circle cx="{{ via[0] }}" cy="{{ via[1] }}" r="4.5" />{% endfor %}
+    </g>
+  {% endfor %}
+  {% for part in board.parts %}
+    <g class="board__part{{ " board__part--main" if part.main }}" data-part="{{ part.id }}">
+      <g class="board__pads">{{ pads(part) }}</g>
+      <rect class="board__chip" x="{{ part.x }}" y="{{ part.y }}" width="{{ part.w }}" height="{{ part.h }}" rx="3" />
+      <circle class="board__dot" cx="{{ part.x + 9 }}" cy="{{ part.y + 9 }}" r="2.5" />
+      <text x="{{ part.x + part.w / 2 }}" y="{{ part.y + part.h / 2 }}">{{ part.name }}</text>
+    </g>
+  {% endfor %}
+</svg>

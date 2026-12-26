@@ -6,8 +6,11 @@ permalink: "/index.html"
 <article class="profile">
 
   <section class="profile__intro">
-    <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
-    <p><a href="{{ profile.linkedin_url }}">LinkedIn</a> / <a href="https://github.com/{{ profile.github_user }}">GitHub</a></p>
+    <div>
+      <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
+      <p><a href="{{ profile.linkedin_url }}">LinkedIn</a> / <a href="https://github.com/{{ profile.github_user }}">GitHub</a></p>
+    </div>
+    {% include "components/board.njk" %}
   </section>
 
   <section class="profile__section" id="work">
@@ -39,7 +42,7 @@ permalink: "/index.html"
               "classes": "cards__image",
               "viewportSizes": "(min-width: 840px) 35vw, (min-width: 540px) 45vw, 90vw",
               "outputWidths": [640, 1200],
-              "outputFormats": ["avif", "webp", "jpeg"]
+              "outputFormats": ["avif", "webp", "png" if ".png" in project.image else "jpeg"]
             } %}
             {% generateImage params %}
           {% endif %}

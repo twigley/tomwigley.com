@@ -17,6 +17,9 @@
 		{# Minify and output the core site JS #}
 		{% set js %}
     	{% include "assets/js/global.js" %}
+			{% if page.url == "/" %}
+				{% include "assets/js/board.js" %}
+			{% endif %}
 			{% if settings.theme.theme_features.enable_dark_mode %}
 				{% include "assets/js/dark_mode.js" %}
 			{% endif %}

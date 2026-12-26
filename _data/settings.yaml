@@ -47,16 +47,30 @@ theme:
   # theme colors can be hex, rgb, rgba or any valid CSS color value
   theme_colors:
     # default colors aka "light mode"
-    background: '#ffffff'
-    text: '#101010'
-    link: '#542BFF'
+    background: '#e9ede3'
+    text: '#14211b'
+    link: '#0c5a3d'
     # dark mode colors
-    background_dark: '#101010'
-    text_dark: '#E1E1E1'
-    link_dark: '#FFFFFF'
+    background_dark: '#0b1d16'
+    text_dark: '#e4ebe4'
+    link_dark: '#8fdcb8'
+    # supporting colors
+    header: '#0d3b2c'
+    header_text: '#f0f4ea'
+    accent: '#f0c75e'
+    muted: '#4a5a50'
+    panel: '#dbe3d5'
+    tile: '#cbd6c5'
+    rule: '#bfcbbb'
+    muted_dark: '#a5b8ad'
+    panel_dark: '#10271e'
+    tile_dark: '#1b3a2d'
+    rule_dark: '#28473a'
   theme_typography:
     # font can be any variable Google Font name. Enter 'system' to use a system font stack
-    font: Martian Mono
+    font: Hanken Grotesk
+    # header, labels and circuit board font
+    font_mono: Martian Mono
     # can be any valid variable font weight value e.g. 415
     font_weight: 400
     # adjust font_scale up/down to increase/decrease font size
