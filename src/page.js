@@ -28,6 +28,7 @@ ${path && html`<link rel="canonical" href="${site.url}${path}">`}
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+${path && html`<link rel="preload" href="/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>`}
 <style>${raw(css)}</style>
 <script>document.documentElement.classList.add("js")</script>
 </head>
