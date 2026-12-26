@@ -119,7 +119,6 @@ const group = (id, content) => {
   over.push(link ? `<a class="part part--link" data-part="${id}" href="${link[0]}" aria-label="${link[1]}">${content}</a>`
     : id ? `<g class="part" data-part="${id}">${content}</g>` : content);
 };
-const lamp = (x, y) => `<circle class="lamp" cx="${n(x)}" cy="${n(y)}" r="4.5"/>`;
 
 /* ---------- Parts ---------- */
 
@@ -136,7 +135,7 @@ function soic(ref, name, x, y, pins, netList, id, second, bodyH = 3.9, size = [1
   });
   group(id, legs + rect(x - w / 2, y - bodyH / 2, w, bodyH, "chip", 0.15) +
     `<path class="dimple" d="M${n(x - w / 2)} ${n(y - 0.55)}a5.5 5.5 0 0 1 0 11z"/>` +
-    mark(lines, x + 0.25, y, size.map(v => Math.min(v, (w - 1.3) / Math.max(...lines.map(l => l.length)) / 0.93)), LINKS[id] ? "bright" : "") + (LINKS[id] ? lamp(x + w / 2 - 0.8, y - bodyH / 2 + 0.8) : ""));
+    mark(lines, x + 0.25, y, size.map(v => Math.min(v, (w - 1.3) / Math.max(...lines.map(l => l.length)) / 0.93)), LINKS[id] ? "bright" : ""));
   silk.push(`M${n(x - w / 2 - 0.35)} ${n(y - bodyH / 2)}v${n(bodyH)}M${n(x + w / 2 + 0.35)} ${n(y - bodyH / 2)}v${n(bodyH)}`);
   silk.push(`M${n(x - w / 2 - 0.35)} ${n(y + bodyH / 2 + 0.9)}l-6 5v-10z`);
   print(ref, x - w / 2 - 1.2, y, 1.05, "middle", true);
@@ -157,6 +156,18 @@ function chip2(ref, x, y, a, b, turn = false, type = "c", value = "", side = -1,
   if (turn) print(ref, x + side * 1.15, y, 0.85, "middle", true); else print(ref, x, y + side * 1.2, 0.85);
 }
 
+// Lit LED on the board beside a part that opens a section, with its resistor. The processor drives it.
+let leds = 0;
+function led(id, x, y, turn, rx, ry, rturn = turn, side = -1, rside = side) {
+  const i = leds++, ref = `D${5 + i}`, at = s => turn ? [x, y + s * 1.6, 1.9, 1.1] : [x + s * 1.6, y, 1.1, 1.9];
+  chip2(`R${12 + i}`, rx, ry, `dc:${4 + i}`, `led:${4 + i}`, rturn, "r", "471", rside);
+  pad(...at(-1), `led:${4 + i}`); pad(...at(1), ground());
+  const [w, h] = turn ? [2.7, 3.1] : [3.1, 2.7];
+  over.push(`<a class="led" href="${LINKS[id][0]}" tabindex="-1" aria-hidden="true">` + rect(x - w / 2, y - h / 2, w, h, "body-led", 0.2) +
+    `<path class="crease" d="M${n(x + w / 2 - 0.6)} ${n(y + h / 2)}l6 -6"/><circle class="lamp" cx="${n(x)}" cy="${n(y)}" r="10.5"/></a>`);
+  if (!side) print(ref, x, y - 3.1, 0.95); else if (turn) print(ref, x + side * 2.1, y, 0.95, "middle", true); else print(ref, x + side * 3.4, y, 0.95);
+}
+
 // Pin header down the left or right edge, with a label inside each pin
 function header(ref, x, y, labels, inward) {
   labels.forEach((label, i) => {
@@ -174,7 +185,7 @@ function header(ref, x, y, labels, inward) {
 }
 
 // Main processor. Its pins are handed out by direction, so tracks leave towards the part they reach.
-const U1 = { ...(TALL ? { x: 32, y: 89 } : { x: 78, y: 48 }), pins: 24, body: 14 };
+const U1 = { ...(TALL ? { x: 32, y: 89, pins: 24 } : { x: 78, y: 48, pins: 27 }), body: 14 };
 function processor() {
   const { x, y, pins, body } = U1, reach = body / 2 + 0.9, total = pins * 4;
   const wanted = Object.keys(nets).filter(k => /(^|:)skills(:|$)/.test(k) || k.startsWith("dc:")).map(name => {
@@ -183,6 +194,7 @@ function processor() {
     const side = -v === 1 ? 0 : u === 1 ? 1 : v === 1 ? 2 : 3;
     return { name, at: (side + [(u + 1) / 2, (v + 1) / 2, (1 - u) / 2, (1 - v) / 2][side]) * pins };
   }).sort((a, b) => a.at - b.at);
+  if (wanted.length > total) throw new Error(`The processor needs ${wanted.length} pins and has ${total}`);
   // Spread the pins that want the same place, keeping their order
   const blocks = [];
   wanted.forEach((w, i) => {
@@ -205,7 +217,7 @@ function processor() {
   }
   const b = body / 2;
   group("skills", legs + `<path class="chip" d="M${n(x - b + 1)} ${n(y - b)}H${n(x + b)}V${n(y + b)}H${n(x - b)}V${n(y - b + 1)}z"/>` +
-    `<circle class="dimple" cx="${n(x - b + 1.7)}" cy="${n(y - b + 1.7)}" r="6"/>` + lamp(x + b - 1.4, y - b + 1.4) +
+    `<circle class="dimple" cx="${n(x - b + 1.7)}" cy="${n(y - b + 1.7)}" r="6"/>` +
     mark(["SKILLS", "DEVOPS-100", "2652 A1"], x, y + 0.2, [1.7, 1.3], "bright"));
   const c = b + 0.1;
   for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1]]) silk.push(`M${n(x + sx * (c - 0.6))} ${n(y + sy * c)}H${n(x + sx * c)}V${n(y + sy * (c - 0.6))}`);
@@ -235,7 +247,7 @@ function can(ref, x, y, w, h, side) {
     pad(px, y + h, 0.7, 1.3, i >= 2 && i < 8 ? link("work", "skills", i) : i % 5 ? NC : ground(), "smd", "work");
   }
   for (let i = 0; i < 7; i++) pad(side < 0 ? x : x + w, y + 3 + i * 1.25, 1.3, 0.7, i === 6 ? ground() : NC, "smd", "work");
-  group("work", rect(x, y - 1.4, w, h + 1.6, "module", 0.2) + rect(x + 1, y - 0.6, w - 2, h - 0.4, "metal", 0.4) + lamp(x + w - 2.4, y + 0.8) +
+  group("work", rect(x, y - 1.4, w, h + 1.6, "module", 0.2) + rect(x + 1, y - 0.6, w - 2, h - 0.4, "metal", 0.4) +
     mark(["WORK", "PLATFORM MODULE", "GCP/AWS/METAL"], x + w / 2, y + h / 2 - 0.4, [1.7, 1.2], "dark"));
   print(ref, x + 1.4, y - 2.5, 1.05);
 }
@@ -245,7 +257,7 @@ function socket(ref, x, y, w, h) {
   for (let i = 0; i < 8; i++) pad(x + w / 2 + (i - 3.5) * 1.1, y + h + 0.5, 0.7, 1.4, i === 2 ? ground() : i < 7 ? link("projects", "skills", i) : NC, "smd", "projects");
   for (const px of [x - 0.3, x + w + 0.3]) for (const py of [y + 2, y + h - 1.5]) pad(px, py, 1.2, 1.6, ground(), "smd", "projects");
   group("projects", rect(x + 1.8, y - 2.6, w - 3.6, 6, "chip", 0.5) + rect(x, y, w, h, "metal", 0.3) +
-    `<path class="crease" d="M${n(x + 1.5)} ${n(y + 1.2)}h${n(w - 3)}M${n(x + 1.5)} ${n(y + h - 1.6)}h${n((w - 3) / 3)}m${n((w - 3) / 3)} 0h${n((w - 3) / 3)}"/>` + lamp(x + w - 1.4, y + 2.4) +
+    `<path class="crease" d="M${n(x + 1.5)} ${n(y + 1.2)}h${n(w - 3)}M${n(x + 1.5)} ${n(y + h - 1.6)}h${n((w - 3) / 3)}m${n((w - 3) / 3)} 0h${n((w - 3) / 3)}"/>` +
     mark(["PROJECTS", "PUSH CARD"], x + w / 2, y + h / 2 + 0.2, [1.7, 1.3], "dark"));
   print(ref, x - 1.6, y + h + 0.8, 1.05);
 }
@@ -320,8 +332,10 @@ if (TALL) {
   tools("docker", 31.5, "U4", [ground(), NC, NC, NC, NC, "do:a", NC, ...many("docker", "kubernetes", 2), ...many("docker", "skills", 4), ground()], "OCI-14");
   tools("kubernetes", 50, "U5", [ground(), NC, "ku:a", NC, NC, NC, NC, NC, ...many("kubernetes", "skills", 4), ...many("docker", "kubernetes", 2).reverse()], "K8S-14");
   fingers("gcp", 22); fingers("aws", 33);
+  led("work", 26.5, 58.7, false, 19.5, 58.8, false, -1); led("projects", 61, 67, true, 61, 72.2, true, 0, -1);
+  led("skills", 44, 79, false, 49, 81.5, false, -1, 1); led("experience", 28.6, 112, true, 28.6, 117.2, true, 1);
   chip2("C1", 13, 135.6, "tf:a", ""); chip2("C2", 47, 135.6, "ku:a", "", false, "c"); chip2("C3", 41.5, 123.5, "do:a", "", false, "c");
-  chip2("C8", 17, 80.5, "dc:0", ""); chip2("C9", 43.5, 80.3, "dc:1", ""); chip2("C10", 45.5, 100.5, "dc:2", ""); chip2("C11", 21, 100.5, "dc:3", "");
+  chip2("C8", 17, 80.5, "dc:0", ""); chip2("C9", 43.5, 82.6, "dc:1", ""); chip2("C10", 45.5, 100.5, "dc:2", ""); chip2("C11", 21, 100.5, "dc:3", "");
   chip2("R1", 8.5, 9.5, "cc:1", "", true, "r", "512"); chip2("R2", 29.5, 11.5, "cc:2", "", true, "r", "512");
 } else {
   fiducials = [[10, 4], [134, 75.5]];
@@ -351,10 +365,12 @@ if (TALL) {
   fingers("gcp", 71); fingers("aws", 82);
   socket8("J4", 122, false);
   lights(100.5, 63.5);
+  led("work", 102.5, 3, false, 95.5, 3.4, false, -1); led("projects", 130.4, 9.5, true, 130.4, 15, true, 1);
+  led("skills", 90.4, 40.2, false, 96, 40.2, false, 1, -1); led("experience", 45.6, 50, true, 45.6, 55.4, true, 1);
   chip2("R1", 69.5, 12, "cc:1", "", true, "r", "512"); chip2("R2", 81, 12, "cc:2", "", true, "r", "512", 1);
   chip2("C1", 109, 29, "tf:a", "", true, "c", "", 1); chip2("C2", 104, 48.5, "va:a", "", false); chip2("C3", 117.5, 52, "pr:b", "", false);
   chip2("C4", 117, 60.5, "pr:a", "", true, "c", "", 1); chip2("C5", 64, 52.5, "ku:a", "", false, "c", "", 1); chip2("C6", 63.5, 67.5, "do:a", "", true); chip2("C7", 57, 75.5, "an:a", "", true, "c", "", 1);
-  chip2("C8", 68.5, 36.5, "dc:0", "", true); chip2("C9", 89.5, 38, "dc:1", ""); chip2("C10", 89.5, 58.5, "dc:2", "", false, "c", "", 1); chip2("C11", 78, 59.6, "dc:3", "", false, "c", "", 1);
+  chip2("C8", 68.5, 36.5, "dc:0", "", true); chip2("C9", 89.5, 37, "dc:1", ""); chip2("C10", 89.5, 58.5, "dc:2", "", false, "c", "", 1); chip2("C11", 78, 59.6, "dc:3", "", false, "c", "", 1);
   chip2("C12", 17, 71, "pwr:in", "", true); chip2("C13", 40.3, 75.8, "linux:ansible:1", "", true, "c", "", 1);
   label("TOMWIGLEY.COM", 102, 74.2, 1.7); print("REV 1.0", 102, 77, 1.2);
 }
@@ -446,7 +462,11 @@ const redraw = () => { laid[0].fill(0); laid[1].fill(0); for (const j of jobs) i
 while (queue.length && tries++ < 1500) {
   const job = queue.shift();
   const path = route(job.id, cell(job.a.x, job.a.y), cell(job.b.x, job.b.y));
-  if (!path) { console.warn("No way through for", job.name); continue; }
+  if (!path) {   // turns are limited, so the other direction can succeed where this one failed
+    job.failed = (job.failed || 0) + 1;
+    if (job.failed < 4) { [job.a, job.b] = [job.b, job.a]; queue.push(job); } else console.warn("No way through for", job.name);
+    continue;
+  }
   const out = new Set();
   path.forEach((s, k) => {
     const l = s >= N ? 1 : 0, i = s % N, via = (k && path[k - 1] % N === i) || (k + 1 < path.length && path[k + 1] % N === i);
@@ -487,7 +507,7 @@ pads.filter(p => /^gnd/.test(p.net) && !/round|square|finger|slot/.test(p.kind))
 
 /* ---------- Small parts in the gaps, once the main tracks are down ---------- */
 
-const refs = { C: 13, R: 11, D: 4, Q: 0, L: 1, TP: 0, SW: 0, RV: 0, RN: 0, F: 0 };
+const refs = { C: 13, R: 15, D: 8, Q: 0, L: 1, TP: 0, SW: 0, RV: 0, RN: 0, F: 0 };
 const pill = (x, y, w, h, cls, rx = 0) => rect(x - w / 2, y - h / 2, w, h, cls, rx);
 const disc = (x, y, radius, cls) => `<circle class="${cls}" cx="${n(x)}" cy="${n(y)}" r="${n(radius)}"/>`;
 const pick = list => list[Math.floor((uneven(0.499) + 0.5) * list.length)];
@@ -511,7 +531,7 @@ const PARTS = {
   transistor: { ref: "Q", w: 3.2, h: 3.6, pads: [[-0.95, 1.2, 0.8, 1], [0.95, 1.2, 0.8, 1], [0, -1.2, 0.8, 1]], draw: (x, y) => pill(x - 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x + 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x, y - 0.9, 0.4, 0.9, "leg") + pill(x, y, 2.9, 1.4, "chip", 0.1) + mark(["1AM"], x, y, [0.65, 0.65]) },
   array: { ref: "RN", w: 4.2, h: 3.2, pads: [-1.5, -0.5, 0.5, 1.5].flatMap(a => [[a, -1, 0.6, 1], [a, 1, 0.6, 1]]), draw: (x, y) => [-1.5, -0.5, 0.5, 1.5].map(a => pill(x + a, y, 0.6, 2.2, "end")).join("") + pill(x, y, 4, 1.4, "body-r") + mark(["103"], x, y, [0.7, 0.7]) },
   coil: { ref: "L", w: 6.4, h: 5.2, pads: smd(2.2, 1.6, 3), draw: (x, y) => pill(x, y, 5.2, 5.2, "choke", 0.7) + disc(x, y, 1.9, "choke-ring") + mark(["100"], x, y, [1, 1]) },
-  button: { ref: "SW", label: "RESET", w: 8.4, h: 6, pads: [[-3.4, -2, 1.4, 1], [3.4, -2, 1.4, 1], [-3.4, 2, 1.4, 1], [3.4, 2, 1.4, 1]], draw: (x, y) => `<g class="reset" role="button" tabindex="0" aria-label="Reset the display">` + pill(x, y, 6, 6, "metal", 0.4) + [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]].map(([a, b]) => disc(x + a, y + b, 0.4, "slot-cut")).join("") + disc(x, y, 1.75, "knob") + pill(x, y + 0.6, 10, 10, "hit") + "</g>" },
+  button: { ref: "SW", label: "RESET", at: TALL ? [57, 12] : [12, 12], w: 8.4, h: 6, pads: [[-3.4, -2, 1.4, 1], [3.4, -2, 1.4, 1], [-3.4, 2, 1.4, 1], [3.4, 2, 1.4, 1]], draw: (x, y) => `<g class="reset" role="button" tabindex="0" aria-label="Reset the display">` + pill(x, y, 6, 6, "metal", 0.4) + [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]].map(([a, b]) => disc(x + a, y + b, 0.4, "slot-cut")).join("") + disc(x, y, 1.75, "knob") + pill(x, y + 0.6, 10, 10, "hit") + "</g>" },
   trimmer: { ref: "RV", w: 6.4, h: 5.4, pads: [[-2, 1.5, 1.2, 1.2, "round"], [2, 1.5, 1.2, 1.2, "round"], [0, -1.5, 1.2, 1.2, "round"]], draw: (x, y) => pill(x, y, 6.2, 5.2, "trim", 0.3) + disc(x + 1.9, y - 1.4, 0.75, "brass") + `<path class="slit" d="M${n(x + 1.4)} ${n(y - 1.1)}l10 -6"/>` + mark(["1K", "W103"], x - 0.6, y + 0.5, [0.95, 0.95], "pale") },
   fuse: { ref: "F", w: 4.4, h: 1.9, pads: smd(1.5, 1.1, 1.7), draw: (x, y) => pill(x, y, 3.4, 1.6, "end", 0.1) + pill(x, y, 2.1, 1.6, "fuse") + mark(["T1A"], x, y, [0.65, 0.65], "dark") },
   point: { ref: "TP", w: 1.6, h: 1.6, pads: [[0, 0, 1.3, 1.3, "test"]], draw: () => "" }
@@ -546,9 +566,10 @@ function fill(kind, count = 1) {
     const [fw, fh] = count > 1 ? [w + side, h] : [w, h + 1.4 + below];
     if (!(turn ? roomy(x, y, fh, fw) : roomy(x, y, fw, fh))) continue;
     const near = Math.min(40, ...added.map(o => Math.hypot(o.x - x, o.y - y) * (o.kind === kind ? 1 : 2.2)));
-    const score = near + uneven(1.5);
+    const score = part.at ? -Math.hypot(part.at[0] - x, part.at[1] - y) : near + uneven(1.5);
     if (!best || score > best.score) best = { x, y, turn, score, fw, fh };
   }
+  if (!best && part.label) throw new Error(`No room for ${part.label}`);
   if (!best) return false;
   const { x, y, turn, fw, fh } = best;
   const place = (a, b) => turn ? [x - b, y + a] : [x + a, y + b];
@@ -567,8 +588,8 @@ function fill(kind, count = 1) {
   return true;
 }
 const mix = TALL
-  ? [["can"], ["button"], ["trimmer"], ["axial", 3], ["smallCan"], ["film"], ["smallCan"], ["axial", 2], ["diode"], ["film"], ["array"], ["tantalum"], ["transistor"], ["disc"], ["tantalum"], ["transistor"], ["disc"], ["fuse"]]
-  : [["can"], ["button"], ["axial", 4], ["trimmer"], ["can"], ["coil"], ["axial", 3], ["smallCan"], ["film", 2], ["smallCan"], ["diode"], ["axial", 2], ["film"], ["array"], ["smallCan"], ["diode"], ["tantalum"], ["array"], ["transistor", 1], ["disc"], ["film"], ["transistor"], ["tantalum"], ["disc"], ["transistor"], ["disc"], ["tantalum"], ["fuse"], ["disc"]];
+  ? [["button"], ["can"], ["trimmer"], ["axial", 3], ["smallCan"], ["film"], ["smallCan"], ["axial", 2], ["diode"], ["film"], ["array"], ["tantalum"], ["transistor"], ["disc"], ["tantalum"], ["transistor"], ["disc"], ["fuse"]]
+  : [["button"], ["can"], ["axial", 4], ["trimmer"], ["can"], ["coil"], ["axial", 3], ["smallCan"], ["film", 2], ["smallCan"], ["diode"], ["axial", 2], ["film"], ["array"], ["smallCan"], ["diode"], ["tantalum"], ["array"], ["transistor", 1], ["disc"], ["film"], ["transistor"], ["tantalum"], ["disc"], ["transistor"], ["disc"], ["tantalum"], ["fuse"], ["disc"]];
 for (const [kind, count] of mix) fill(kind, count);
 for (const count of [4, 3, 3, 4, 3, 2, 2, 2, 2]) fill(pick(["resistor", "capacitor"]), count);
 for (let i = 0; i < (TALL ? 26 : 50); i++) fill(i % 6 === 5 ? "point" : i % 2 ? "resistor" : "capacitor");

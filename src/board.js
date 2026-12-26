@@ -19,10 +19,29 @@
     peek.replaceChildren(list);
     peek.hidden = false;
     const box = part.getBoundingClientRect(), frame = desk.getBoundingClientRect();
-    const right = box.right + 16 + peek.offsetWidth < frame.right;
-    peek.style.left = `${(right ? box.right + 16 : box.left - 16 - peek.offsetWidth) - frame.left}px`;
-    peek.style.top = `${Math.max(box.top + box.height / 2 - peek.offsetHeight / 2 - frame.top, 0)}px`;
+    const gap = 16, width = peek.offsetWidth, height = peek.offsetHeight;
+    let left, top = box.top + box.height / 2 - height / 2;
+    if (box.right + gap + width < frame.right) left = box.right + gap;
+    else if (box.left - gap - width > frame.left) left = box.left - gap - width;
+    else {   // no room at either side
+      left = box.left + box.width / 2 - width / 2;
+      top = box.bottom + gap + height < frame.bottom ? box.bottom + gap : box.top - gap - height;
+    }
+    const within = (value, room) => Math.max(0, Math.min(value, room));
+    peek.style.left = `${within(left - frame.left, frame.width - width)}px`;
+    peek.style.top = `${within(top - frame.top, frame.height - height)}px`;
   };
+
+  // The preview waits a moment before it goes, so the mouse can reach it
+  let leaving = 0, darken = () => {};
+  const hidePeek = () => { clearTimeout(leaving); peek.hidden = true; };
+  const hidePeekSoon = () => { clearTimeout(leaving); leaving = setTimeout(hidePeek, 250); };
+  peek.addEventListener("pointerenter", () => clearTimeout(leaving));
+  peek.addEventListener("pointerleave", event => {
+    hidePeekSoon();
+    if (!event.relatedTarget?.closest?.(".board")) darken();
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") hidePeek(); });
 
   desk.querySelectorAll(".board").forEach(board => {
     const parts = board.querySelectorAll(".part");
@@ -42,17 +61,18 @@
     parts.forEach(part => {
       const enter = event => {
         light(part.dataset.part);
-        peek.hidden = true;
+        darken = () => light(null);
+        hidePeek();
         if (event.pointerType !== "touch") showPeek(part);
       };
       part.addEventListener("pointerenter", enter);
       part.addEventListener("focus", () => { if (part.matches(":focus-visible")) enter({}); });
-      part.addEventListener("blur", () => { peek.hidden = true; });
-      part.addEventListener("pointerleave", () => { peek.hidden = true; });
+      part.addEventListener("blur", hidePeek);
+      part.addEventListener("pointerleave", hidePeekSoon);
     });
     board.addEventListener("pointerleave", event => {
       // A tap leaves straight away, so keep its highlight until the next tap
-      if (event.pointerType === "mouse") light(null);
+      if (event.pointerType === "mouse" && !peek.contains(event.relatedTarget)) light(null);
     });
   });
 
@@ -79,7 +99,7 @@
     const wanted = next && next.matches(".section") ? next : null;
     if (wanted === current) return;
     if (moving) { moving.onfinish = null; moving.cancel(); moving = null; }
-    peek.hidden = true;
+    hidePeek();
     if (!wanted) {
       const done = () => { moving = null; sheet.close(); putBack(); };
       moving = grow(current.id, true);

@@ -244,7 +244,7 @@ html:not(.js) .screen__hint,
 .board .body-c { fill: #b89a72; }
 .board .body-r { fill: #1d2022; }
 .board .body-led { fill: #f3f1e4; }
-.board .glow { fill: #f0c75e; }
+.board .glow { fill: #58c987; }
 .board .base { fill: #1b1e20; }
 .board .stripe { fill: #2a2d2f; }
 .board .film { fill: #e6c566; stroke: #a98a35; stroke-width: 0.8; }
@@ -290,12 +290,19 @@ html:not(.js) .screen__hint,
 .board .worn.red { stroke: #e6c566; }
 .board .worn.pale { stroke: #2f74b5; }
 
-/* Parts that open a section */
+/* Parts that open a section, and the lit LED beside each one */
+
+.board .led { cursor: pointer; }
+.board .led[href="#work"] { --light: url(#b-led-blue); --glow: #2f86ff; --rim: #0a3f9e; }
+.board .led[href="#projects"] { --light: url(#b-led-amber); --glow: #ffa200; --rim: #a85c00; }
+.board .led[href="#skills"] { --light: url(#b-led-red); --glow: #ff3a2a; --rim: #951010; }
+.board .led[href="#experience"] { --light: url(#b-led-violet); --glow: #b14dff; --rim: #551096; }
 
 .board .lamp {
-	fill: var(--accent);
-	stroke: #7a5a14;
+	fill: var(--light);
+	stroke: var(--rim);
 	stroke-width: 1;
+	filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 6px var(--glow));
 	animation: lamp 2.4s ease-in-out infinite;
 }
 
@@ -325,7 +332,7 @@ html:not(.js) .screen__hint,
 .board .reset.is-down .knob { fill: #0c0e0f; transform: scale(0.88); }
 
 @keyframes lamp {
-	50% { opacity: 0.25; }
+	50% { opacity: 0.7; }
 }
 
 .board .net.is-on { stroke: var(--accent); }
@@ -345,7 +352,6 @@ html:not(.js) .screen__hint,
 	color: #dff5e6;
 	font-size: 0.9375rem;
 	line-height: 1.45;
-	pointer-events: none;
 }
 
 /* A section, opened over the board */
@@ -367,16 +373,22 @@ html:not(.js) .screen__hint,
 	background-color: rgb(4 20 14 / 0.7);
 }
 
-.sheet h2 {
-	padding-right: 5rem;
+/* On narrow screens Close has its own row, so it never covers the text */
+.sheet__bar {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	padding: 0.75rem;
+	background-color: var(--page);
+}
+
+.sheet__bar + .section {
+	padding-top: 0;
 }
 
 .sheet__close {
-	position: sticky;
-	z-index: 1;
-	top: 0.75rem;
 	display: block;
-	margin: 0.75rem 0.75rem -3rem auto;
+	margin-left: auto;
 	padding: 0.5rem 1rem;
 	border: 0;
 	background-color: var(--header);
@@ -513,6 +525,22 @@ h3 {
 
 	.section {
 		grid-template-columns: 1fr 4fr;
+	}
+
+	/* and here it floats in the corner */
+	.sheet__bar {
+		display: contents;
+	}
+
+	.sheet__bar + .section {
+		padding-top: calc(var(--space) * 2);
+	}
+
+	.sheet__close {
+		position: sticky;
+		z-index: 1;
+		top: 0.75rem;
+		margin: 0.75rem 0.75rem -3rem auto;
 	}
 
 }
