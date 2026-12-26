@@ -244,7 +244,7 @@ html:not(.js) .screen__hint,
 .board .body-c { fill: #b89a72; }
 .board .body-r { fill: #1d2022; }
 .board .body-led { fill: #f3f1e4; }
-.board .glow { fill: #f0c75e; }
+.board .glow { fill: #58c987; }
 .board .base { fill: #1b1e20; }
 .board .stripe { fill: #2a2d2f; }
 .board .film { fill: #e6c566; stroke: #a98a35; stroke-width: 0.8; }
@@ -290,7 +290,9 @@ html:not(.js) .screen__hint,
 .board .worn.red { stroke: #e6c566; }
 .board .worn.pale { stroke: #2f74b5; }
 
-/* Parts that open a section */
+/* Parts that open a section, and the lit LED beside each one */
+
+.board .led { cursor: pointer; }
 
 .board .lamp {
 	fill: url(#b-lamp);

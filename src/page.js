@@ -77,7 +77,7 @@ export function home({ site, repos, boards, ...assets }) {
     ${boards.map(raw)}
     <div class="screen">
       <p class="screen__lead">${site.lead}</p>
-      <p class="screen__hint">Select a lit part to open it</p>
+      <p class="screen__hint">Select a part with an amber LED</p>
     </div>
   </div>
   <div class="peek" aria-hidden="true" hidden></div>
