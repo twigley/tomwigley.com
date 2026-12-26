@@ -1,3 +1,5 @@
+import { circuits } from "./skills.js";
+
 // The HTML. Text goes through html``, which escapes it. Use raw() for markup that is already safe.
 class Raw { constructor(text) { this.text = text; } }
 export const raw = text => new Raw(text);
@@ -112,9 +114,17 @@ export function home({ site, repos, boards, ...assets }) {
 
   <section class="section" id="skills">
     <h2>Skills</h2>
-    <ul class="rows">
-      ${site.skills.map(skill => html`<li><span>${skill.group}</span><span>${skill.items}</span></li>`)}
-    </ul>
+    <div class="sheet-frame">
+      <div class="circuits">
+        ${circuits.map(({ title, svg }) => html`<div class="circuit"><h3>${title}</h3>${raw(svg)}</div>`)}
+        <dl class="title-block" aria-hidden="true">
+          <div><dt>Title</dt><dd>${site.name}, skills</dd></div>
+          <div><dt>File</dt><dd>skills.kicad_sch</dd></div>
+          <div><dt>Rev</dt><dd>1.0</dd></div>
+          <div><dt>Sheet</dt><dd>1/1</dd></div>
+        </dl>
+      </div>
+    </div>
   </section>
 </div>
 

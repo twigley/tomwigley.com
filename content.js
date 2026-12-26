@@ -1,4 +1,4 @@
-// Everything the site says. Edit this file to change the text.
+// Everything the site says, except the skills, which are in src/skills.js. Edit this file to change the text.
 export default {
   name: "Tom Wigley",
   title: "Tom Wigley, platform and DevOps engineer",
@@ -12,8 +12,12 @@ export default {
   instagram: "https://www.instagram.com/tomandarnie/",
 
   work: {
-    intro: "Projects from Sky Betting & Gaming, part of Flutter.",
+    intro: "The first is from Hard Rock Digital. The rest are from Sky Betting & Gaming, part of Flutter.",
     items: [
+      {
+        title: "Shared AI memory",
+        text: "Designed and built a RAG system that works across users and gives AI tools a long-term memory of decisions, incidents and past work. It runs on PostgreSQL and pgvector with an in-memory graph, and indexes code in chunks. Vectors of incidents and of completed and ongoing work give agents documentation and context."
+      },
       {
         title: "Self-service cloud for data teams",
         text: "Technical lead for a Terraform framework that turns a few lines of YAML into GCP resources. Data engineers can start a project in minutes, with the security guardrails already in place."
@@ -86,13 +90,5 @@ export default {
     { dates: "Feb 2016 to Oct 2020", role: "DevOps Engineer", employer: "Sky" },
     { dates: "Sep 2012 to Feb 2016", role: "Hosting Technical Operations Engineer", employer: "Vodafone" },
     { dates: "Oct 2009 to Sep 2012", role: "Technical support, first to third line", employer: "Dixons Retail, then Reapit" }
-  ],
-
-  skills: [
-    { group: "Cloud and platforms", items: "GCP, AWS, Kubernetes, Docker, Linux" },
-    { group: "Automation", items: "Terraform, Terragrunt, Ansible, Chef, GitHub Actions, Jenkins" },
-    { group: "Languages", items: "Python, Bash, Ruby, PowerShell" },
-    { group: "Data", items: "Hadoop, Kafka, Airflow, PostgreSQL" },
-    { group: "Monitoring and security", items: "Prometheus, Grafana, Elasticsearch, Vault, Snyk" }
   ]
 };

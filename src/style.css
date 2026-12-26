@@ -409,6 +409,7 @@ html:has(.sheet[open]) {
 
 .section {
 	display: grid;
+	scroll-margin-top: 6rem;   /* a link straight to a section opens at its top, below Close */
 	gap: var(--space);
 	padding: calc(var(--space) * 2);
 }
@@ -476,6 +477,105 @@ h3 {
 	margin-top: var(--space);
 }
 
+/* Skills, as a circuit diagram in the colours KiCad uses. src/skills.js draws the parts */
+
+.sheet:has(> #skills) {
+	--page: #f5f4ef;
+	--ink: #840000;
+	width: min(112rem, 100% - 1.5rem);
+}
+
+#skills {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.5rem;
+	padding: 0 0.5rem 0.5rem;
+}
+
+.sheet-frame {
+	border: 1px solid var(--ink);
+	outline: 1px solid var(--ink);
+	outline-offset: 3px;
+	margin: 4px;
+}
+
+.circuits {
+	display: grid;
+	grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+}
+
+.circuit {
+	position: relative;
+	padding: 0.25rem;
+	outline: 1px dashed #b9b6a8;
+}
+
+.circuit h3 {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.75rem;
+	margin: 0;
+	color: #0000c2;
+	font: 600 0.8125rem/1.4 var(--mono);
+}
+
+.circuit svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.circuit path,
+.circuit circle,
+.circuit rect {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 1.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.circuit .body { fill: #ffffc2; }
+.circuit .solid { fill: var(--ink); }
+.circuit .wire { stroke: #008a00; }
+.circuit .dot { fill: #008a00; stroke: none; }
+
+.circuit text { font: 400 11px var(--mono); }
+.circuit .name { fill: #14211b; font-weight: 500; }
+.circuit .flag-name { fill: var(--ink); font-weight: 500; }
+.circuit .ref { fill: #006464; font-size: 9px; }
+
+/* 14 circuits. The title block fills what is left of the last row */
+@media (min-width: 720px) { .circuits { --columns: 2; } }
+@media (min-width: 1080px) { .circuits { --columns: 3; } .title-block { --span: auto; } }
+@media (min-width: 1480px) { .circuits { --columns: 4; } .title-block { --span: span 2; } }
+
+.title-block {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	grid-column: var(--span, 1 / -1);
+	place-self: end;
+	width: min(28rem, 100%);
+	margin-top: 1rem;
+	border: solid var(--ink);
+	border-width: 1px 0 0 1px;
+	color: var(--ink);
+	font: 400 0.75rem/1.5 var(--mono);
+}
+
+.title-block div {
+	padding: 0.25rem 0.5rem;
+	border: solid var(--ink);
+	border-width: 0 1px 1px 0;
+	margin: 0 -1px -1px 0;
+}
+
+.title-block dt,
+.title-block dd {
+	display: inline;
+}
+
+.title-block dt::after { content: ": "; }
+
 @media (min-width: 540px) {
 
 	.cards {
@@ -527,6 +627,10 @@ h3 {
 		grid-template-columns: 1fr 4fr;
 	}
 
+	#skills {
+		padding: 1rem;
+	}
+
 	/* and here it floats in the corner */
 	.sheet__bar {
 		display: contents;
@@ -534,6 +638,10 @@ h3 {
 
 	.sheet__bar + .section {
 		padding-top: calc(var(--space) * 2);
+	}
+
+	.sheet__bar + #skills {
+		padding-top: 1.25rem;
 	}
 
 	.sheet__close {
