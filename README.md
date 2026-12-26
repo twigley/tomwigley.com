@@ -18,4 +18,4 @@ npm run board   # redraw the circuit board, takes about a minute
 - `static/`: files copied as they are, such as images, fonts, icons and redirects
 - `photos/`: photo galleries, which aren't on the site at the moment
 
-The fonts are Hanken Grotesk and Martian Mono, under the SIL Open Font License in `static/fonts/LICENSE.txt`.
+The fonts are Hanken Grotesk, Martian Mono and VT323, under the SIL Open Font License in `static/fonts/LICENSE.txt`.

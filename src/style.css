@@ -12,6 +12,12 @@
 	font-display: swap;
 }
 
+@font-face {
+	font-family: "VT323";
+	src: url(/fonts/vt323.woff2) format("woff2");
+	font-display: swap;
+}
+
 :root {
 	color-scheme: light;
 	--sans: "Hanken Grotesk", system-ui, sans-serif;
@@ -89,7 +95,7 @@ ul {
 	background-color: var(--header);
 }
 
-/* The screen text is sized in cqw, so it scales with the board */
+/* The display is sized in cqw, so it scales with the board */
 .desk__board {
 	container-type: inline-size;
 	position: relative;
@@ -113,7 +119,10 @@ ul {
 	display: none;
 }
 
+/* A small TFT: pixel lettering, a pixel grid and an uneven backlight.
+   --dot is one pixel of the display. The lettering is 12.5 dots to the em. */
 .screen {
+	--dot: 0.432cqw;
 	position: absolute;
 	top: 19.5%;
 	left: 9.2%;
@@ -122,25 +131,41 @@ ul {
 	justify-content: space-between;
 	width: 81.6%;
 	height: 18.5%;
-	padding: 2.6cqw 3cqw;
-	color: #dff5e6;
+	border: calc(var(--dot) * 3) solid #07100f;
+	background: radial-gradient(ellipse at 45% 40%, #0a1b26 30%, #15303d 100%);
+	color: #e2f4f4;
+	font: 400 calc(var(--dot) * 12.5)/1.04 "VT323", var(--mono);
+	-webkit-font-smoothing: none;
 }
 
-.screen p {
-	margin: 0;
+.screen::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(115deg, rgb(190 225 255 / 0.1), transparent 45%),
+		repeating-linear-gradient(rgb(0 0 0 / 0.34) 0 calc(var(--dot) * 0.28), transparent 0 var(--dot));
+	pointer-events: none;
 }
 
 .screen__lead {
-	font-size: 4.7cqw;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	line-height: 1.2;
+	padding: calc(var(--dot) * 4) calc(var(--dot) * 4) 0;
+	text-shadow: 0 0 calc(var(--dot) * 2) rgb(150 215 255 / 0.45);
 }
 
 .screen__hint {
-	color: var(--accent);
-	font-family: var(--mono);
-	font-size: 3cqw;
+	padding: 0 calc(var(--dot) * 4);
+	background-color: #d9a92f;
+	color: #0a1b26;
+}
+
+/* Red, green and blue stripes, only where the pixels are fine enough to draw them cleanly */
+@media (min-resolution: 1.5dppx) {
+	.screen {
+		background-image:
+			repeating-linear-gradient(90deg, rgb(255 60 60 / 0.16) 0 calc(var(--dot) / 3), rgb(60 255 110 / 0.12) 0 calc(var(--dot) * 2 / 3), rgb(50 110 255 / 0.22) 0 var(--dot)),
+			radial-gradient(ellipse at 45% 40%, #0a1b26 30%, #15303d 100%);
+	}
 }
 
 /* For screen readers and search engines. The board shows the name as silkscreen */
@@ -438,19 +463,11 @@ h3 {
 	}
 
 	.screen {
+		--dot: 0.164cqw;
 		top: 15.2%;
 		left: 14.7%;
 		width: 31%;
 		height: 32.1%;
-		padding: 1.3cqw 1.5cqw;
-	}
-
-	.screen__lead {
-		font-size: 1.85cqw;
-	}
-
-	.screen__hint {
-		font-size: 1.05cqw;
 	}
 
 	.section {
