@@ -11,36 +11,57 @@ export default {
   linkedin: "https://www.linkedin.com/in/twigley/",
   instagram: "https://www.instagram.com/tomandarnie/",
 
+  // Laid out as a datasheet. The lead item gets the block diagram, which is drawn in src/page.js.
+  // Each spec is a row in the item's table, so leave out any that don't apply.
   work: {
     intro: "The first is from Hard Rock Digital. The rest are from Sky Betting & Gaming, part of Flutter.",
     items: [
       {
         title: "Shared AI memory",
-        text: "Designed and built a RAG system that works across users and gives AI tools a long-term memory of decisions, incidents and past work. It runs on PostgreSQL and pgvector with an in-memory graph, and indexes code in chunks. Vectors of incidents and of completed and ongoing work give agents documentation and context."
+        text: "RAG system that gives AI tools a long-term memory.",
+        features: [
+          "Remembers decisions, incidents and past work",
+          "Works across users",
+          "Indexes code in chunks",
+          "Vectors of incidents and of completed and ongoing work give agents documentation and context"
+        ],
+        specs: { "Role": "Designed and built", "Built with": "PostgreSQL, pgvector, in-memory graph" }
       },
       {
         title: "Self-service cloud for data teams",
-        text: "Technical lead for a Terraform framework that turns a few lines of YAML into GCP resources. Data engineers can start a project in minutes, with the security guardrails already in place."
+        text: "Terraform framework that turns a few lines of YAML into GCP resources.",
+        features: ["Data engineers can start a project in minutes", "Security guardrails already in place"],
+        specs: { "Role": "Technical lead", "Built with": "Terraform, YAML, GCP" }
       },
       {
         title: "Column-level data security",
-        text: "Controls access to individual columns across a petabyte-scale data system. GCP's default workflow didn't suit the business, so a custom one was designed and built using Python cloud functions."
+        text: "Controls access to individual columns across a petabyte-scale data system.",
+        features: ["Custom workflow, as GCP's default didn't suit the business"],
+        specs: { "Built with": "Python cloud functions, GCP" }
       },
       {
         title: "RHEL to Rocky Linux",
-        text: "Led the engineers who moved a platform from an end-of-life RHEL release to Rocky Linux. The move cut licensing costs with no impact on the platform."
+        text: "Moved a platform from an end-of-life RHEL release to Rocky Linux.",
+        features: ["Cut licensing costs", "No impact on the platform"],
+        specs: { "Role": "Led the engineers", "Built with": "Rocky Linux" }
       },
       {
         title: "Machine learning image builds",
-        text: "Proof of concept that lets data scientists publish Docker images to AWS through GitHub Actions. It removes the need for shared credentials."
+        text: "Lets data scientists publish Docker images to AWS through GitHub Actions.",
+        features: ["Removes the need for shared credentials"],
+        specs: { "Status": "Proof of concept", "Built with": "Docker, GitHub Actions, AWS" }
       },
       {
         title: "Postgres to a managed service",
-        text: "Planned and carried out the move from a self-managed Postgres cluster to a managed service. It ended on-call support for an ageing system."
+        text: "Moved a self-managed Postgres cluster to a managed service.",
+        features: ["Ended on-call support for an ageing system"],
+        specs: { "Role": "Planned and carried out", "Built with": "PostgreSQL" }
       },
       {
         title: "Backups for big data",
-        text: "Designed automated backups for large cloud datasets, switched on by a single flag on each one."
+        text: "Automated backups for large cloud datasets.",
+        features: ["Switched on by a single flag on each dataset"],
+        specs: { "Role": "Designed" }
       }
     ]
   },
@@ -83,6 +104,7 @@ export default {
     }
   ],
 
+  // Newest first. The timeline is drawn from the dates, so keep them as "Mon YYYY to Mon YYYY".
   experience: [
     { dates: "Jan 2026 to now", role: "Data DevOps Engineer", employer: "Hard Rock Digital" },
     { dates: "Mar 2023 to Dec 2025", role: "Principal Platform Engineer", employer: "Sky Betting & Gaming (part of Flutter)" },
