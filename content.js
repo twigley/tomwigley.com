@@ -29,6 +29,14 @@ export default {
       {
         title: "Machine learning image builds",
         text: "Proof of concept that lets data scientists publish Docker images to AWS through GitHub Actions. It removes the need for shared credentials."
+      },
+      {
+        title: "Postgres to a managed service",
+        text: "Planned and carried out the move from a self-managed Postgres cluster to a managed service. It ended on-call support for an ageing system."
+      },
+      {
+        title: "Backups for big data",
+        text: "Designed automated backups for large cloud datasets, switched on by a single flag on each one."
       }
     ]
   },
