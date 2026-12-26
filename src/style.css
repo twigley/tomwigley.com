@@ -293,12 +293,16 @@ html:not(.js) .screen__hint,
 /* Parts that open a section, and the lit LED beside each one */
 
 .board .led { cursor: pointer; }
+.board .led[href="#work"] { --light: url(#b-led-blue); --glow: #2f86ff; --rim: #0a3f9e; }
+.board .led[href="#projects"] { --light: url(#b-led-amber); --glow: #ffa200; --rim: #a85c00; }
+.board .led[href="#skills"] { --light: url(#b-led-red); --glow: #ff3a2a; --rim: #951010; }
+.board .led[href="#experience"] { --light: url(#b-led-violet); --glow: #b14dff; --rim: #551096; }
 
 .board .lamp {
-	fill: url(#b-lamp);
-	stroke: #a85c00;
+	fill: var(--light);
+	stroke: var(--rim);
 	stroke-width: 1;
-	filter: drop-shadow(0 0 2px #ffa200) drop-shadow(0 0 6px #ffa200);
+	filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 6px var(--glow));
 	animation: lamp 2.4s ease-in-out infinite;
 }
 
