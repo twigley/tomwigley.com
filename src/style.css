@@ -195,18 +195,24 @@ html:not(.js) .screen__hint,
 .board .crease { fill: none; stroke: #7e8481; stroke-width: 1.5; }
 .board .link-up { fill: #57c26b; }
 .board .link-on { fill: #e3a33a; }
-.board .etch {
+/* Markings printed on the parts */
+.board .etch,
+.board .worn {
 	fill: none;
-	stroke: #a3aaa7;
-	stroke-width: 1.2;
+	stroke: #a9afad;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
-.board .fine { stroke-width: 0.6; }
-.board .dark { stroke: #4a504d; }
-.board .title { stroke-width: 4.2; }
-.board .name { stroke: #f2f5f0; stroke-width: 2.6; }
-.board .name.dark { stroke: #23302a; }
+.board .bright { stroke: #d3d8d5; }
+.board .dark { stroke: #4a514e; }
+
+/* Specks of the part showing through the ink */
+.board .worn {
+	stroke: #24282b;
+	stroke-width: 0.9;
+	stroke-dasharray: 0.4 7 1.1 12 0.2 5 0.7 16;
+}
+.board .worn.dark { stroke: #b4b9b6; }
 
 /* Parts that open a section */
 
