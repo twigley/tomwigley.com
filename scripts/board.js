@@ -119,7 +119,7 @@ const group = (id, content) => {
   over.push(link ? `<a class="part part--link" data-part="${id}" href="${link[0]}" aria-label="${link[1]}">${content}</a>`
     : id ? `<g class="part" data-part="${id}">${content}</g>` : content);
 };
-const lamp = (x, y) => `<circle class="lamp" cx="${n(x)}" cy="${n(y)}" r="4.5"/>`;
+const lamp = (x, y) => `<circle class="lamp" cx="${n(x)}" cy="${n(y)}" r="8"/>`;
 
 /* ---------- Parts ---------- */
 

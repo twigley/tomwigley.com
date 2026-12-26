@@ -69,6 +69,7 @@ export function home({ site, repos, boards, ...assets }) {
     <defs>
       <linearGradient id="b-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dcda"/><stop offset=".5" stop-color="#b9bebb"/><stop offset="1" stop-color="#989e9b"/></linearGradient>
       <linearGradient id="b-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33383a"/><stop offset=".25" stop-color="#22262a"/><stop offset="1" stop-color="#17191b"/></linearGradient>
+      <radialGradient id="b-lamp"><stop offset="0" stop-color="#fffbe6"/><stop offset=".4" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffa200"/></radialGradient>
       <linearGradient id="b-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b7a50"/><stop offset="1" stop-color="#125f3d"/></linearGradient>
     </defs>
   </svg>
@@ -76,7 +77,7 @@ export function home({ site, repos, boards, ...assets }) {
     ${boards.map(raw)}
     <div class="screen">
       <p class="screen__lead">${site.lead}</p>
-      <p class="screen__hint">Select a part to open it</p>
+      <p class="screen__hint">Select a lit part to open it</p>
     </div>
   </div>
   <div class="peek" aria-hidden="true" hidden></div>
@@ -115,7 +116,7 @@ export function home({ site, repos, boards, ...assets }) {
 </div>
 
 <dialog class="sheet">
-  <button class="sheet__close" type="button">Close</button>
+  <div class="sheet__bar"><button class="sheet__close" type="button">Close</button></div>
 </dialog>` });
 }
 

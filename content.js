@@ -61,7 +61,7 @@ export default {
     {
       name: "PicoSignalGenerator",
       repo: "PicoSignalGenerator",
-      text: "An audio test-signal generator built around a Raspberry Pi Pico 2. Plays tones, sweeps and noise at up to 192 kHz, from a board designed to be soldered by hand.",
+      text: "An audio test-signal generator built around a Raspberry Pi Pico 2. Plays tones and sweeps up to 40 kHz, and noise, at a sample rate of 192 kHz. The board is designed to be soldered by hand.",
       image: "pico-signal-generator.webp",
       alt: "Render of the green signal generator circuit board"
     },
