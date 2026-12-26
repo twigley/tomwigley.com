@@ -12,8 +12,12 @@ export default {
   instagram: "https://www.instagram.com/tomandarnie/",
 
   work: {
-    intro: "Projects from Sky Betting & Gaming, part of Flutter.",
+    intro: "The first is from Hard Rock Digital. The rest are from Sky Betting & Gaming, part of Flutter.",
     items: [
+      {
+        title: "Shared AI memory",
+        text: "Designed and built a RAG system that works across users and gives AI tools a long-term memory of decisions, incidents and past work. It runs on PostgreSQL and pgvector with an in-memory graph, and indexes code in chunks. Vectors of incidents and of completed and ongoing work give agents documentation and context."
+      },
       {
         title: "Self-service cloud for data teams",
         text: "Technical lead for a Terraform framework that turns a few lines of YAML into GCP resources. Data engineers can start a project in minutes, with the security guardrails already in place."

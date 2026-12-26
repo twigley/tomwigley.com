@@ -152,11 +152,12 @@ const CIRCUITS = {
       ref("C", x + 14, y + 24, "start"); skill(text, x, y + 68);
     };
     // The top wire runs down the right to the two on the bottom row that also speak SQL
-    wire([46, 50], [344, 50], [344, 134], [208, 134]); note("flag-name", "SQL", 296, 45, "start");
-    store("PostgreSQL", 46, 50); store("MariaDB", 152, 50); store("MySQL", 250, 50); dot(152, 50); dot(250, 50);
-    store("ClickHouse", 208, 134); store("Snowflake", 302, 134); dot(302, 134);
-    wire([40, 134], [122, 134]); note("flag-name", "NoSQL", 88, 129, "start");
-    store("MongoDB", 40, 134); store("Redis", 122, 134);
+    wire([46, 48], [344, 48], [344, 138], [208, 138]); note("flag-name", "SQL", 300, 43, "start");
+    store("PostgreSQL", 46, 48); store("pgvector", 128, 48); store("MariaDB", 202, 48); store("MySQL", 270, 48);
+    dot(128, 48); dot(202, 48); dot(270, 48);
+    store("ClickHouse", 208, 138); store("Snowflake", 302, 138); dot(302, 138);
+    wire([40, 138], [122, 138]); note("flag-name", "NoSQL", 62, 133, "start");
+    store("MongoDB", 40, 138); store("Redis", 122, 138);
   },
 
   "Networking and web": () => {
