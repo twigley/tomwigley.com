@@ -369,14 +369,15 @@ const fixed = [new Int16Array(N), new Int16Array(N)];   // copper that never mov
 const laid = [new Int16Array(N), new Int16Array(N)];    // tracks
 const cell = (x, y) => Math.round(y / GRID) * NX + Math.round(x / GRID);
 
-for (const p of pads) {
-  const id = p.net ? netId[p.net] : 32000, through = p.kind === "round" || p.kind === "square" || p.kind === "slot";
+function settle(p) {
+  const id = p.net ? netId[p.net] : 32000, through = /round|square|slot|hidden/.test(p.kind);
   for (let x = Math.ceil((p.x - p.w / 2 + 0.05) / GRID); x <= (p.x + p.w / 2 - 0.05) / GRID; x++)
     for (let y = Math.ceil((p.y - p.h / 2 + 0.05) / GRID); y <= (p.y + p.h / 2 - 0.05) / GRID; y++) {
       if (x < 0 || y < 0 || x >= NX || y >= NY) continue;
       fixed[0][y * NX + x] = id; if (through) fixed[1][y * NX + x] = id;
     }
 }
+pads.forEach(settle);
 const holes = [[3.5, 4], [W - 3.5, 4], [3.5, H - 4], [W - 3.5, H - 4]];
 for (const [hx, hy] of holes) for (let i = 0; i < N; i++) if (Math.hypot((i % NX) * GRID - hx, Math.floor(i / NX) * GRID - hy) < 2.6) fixed[0][i] = fixed[1][i] = 32000;
 
@@ -406,7 +407,7 @@ function conflict(layer, i, id, ring) {
 const cost = new Float64Array(N * 2), seen = new Int32Array(N * 2), from = new Int32Array(N * 2), way = new Int8Array(N * 2);
 const grudge = [new Float32Array(N), new Float32Array(N)];
 let run = 0;
-function route(id, start, goal) {
+function route(id, start, goal, polite = false) {   // polite: go round other tracks, never move them
   run++;
   const gx = goal % NX, gy = Math.floor(goal / NX), heap = [];
   const h = i => { const dx = Math.abs(i % NX - gx), dy = Math.abs(Math.floor(i / NX) - gy); return 1.4 * (Math.max(dx, dy) + 0.414 * Math.min(dx, dy)); };
@@ -425,11 +426,11 @@ function route(id, start, goal) {
       const nx = x + DIR[d][0], ny = y + DIR[d][1];
       if (nx < 3 || ny < 3 || nx > NX - 4 || ny > NY - 4) { if (ny * NX + nx !== goal) continue; }
       const j = ny * NX + nx, hit = conflict(layer, j, id, RING);
-      if (hit < 0) continue;
+      if (hit < 0 || (polite && hit)) continue;
       visit(j + layer * N, cost[s] + (d % 2 ? 1.414 : 1) + turn * 1.5 + hit * 6 + grudge[layer][j] + (layer ? 0.15 : 0), s, d);
     }
     const a = conflict(0, i, id, RING2), b = conflict(1, i, id, RING2);
-    if (a >= 0 && b >= 0 && fixed[0][i] === 0) visit(i + (layer ? 0 : N), cost[s] + 14 + (a + b) * 6, s, way[s]);
+    if (a >= 0 && b >= 0 && !(polite && a + b) && fixed[0][i] === 0) visit(i + (layer ? 0 : N), cost[s] + 14 + (a + b) * 6, s, way[s]);
   }
   return null;
 }
@@ -459,8 +460,7 @@ console.log(`${jobs.filter(j => j.path).length} of ${jobs.length} tracks routed 
 /* ---------- Drawing ---------- */
 
 const vias = [], tracks = [];
-for (const job of jobs) {
-  if (!job.path) continue;
+function trace(job) {
   const sides = [[], []];
   let d = "", layer = -1, prev = null, last = "";
   const at = i => `${n((i % NX) * GRID)} ${n(Math.floor(i / NX) * GRID)}`;
@@ -473,17 +473,130 @@ for (const job of jobs) {
   sides[layer].push(d);
   tracks.push({ ...job, top: sides[0].join(""), bottom: sides[1].join("") });
 }
-const taken = [...pads.map(p => [p.x, p.y, Math.max(p.w, p.h) / 2 + 0.6]), ...vias.map(v => [...v, 1]), ...holes.map(h => [...h, 3]), ...clear];
-const free = (x, y) => taken.every(([a, b, r]) => Math.hypot(a - x, b - y) > r) && conflict(0, cell(x, y), -5, RING2) === 0 && conflict(1, cell(x, y), -5, RING2) === 0;
+jobs.filter(job => job.path).forEach(trace);
 
 // Each grounded pad drops to the ground plane through its own via, if there is room beside it
 const stubs = [];
-for (const p of pads) {
-  if (!/^gnd/.test(p.net) || p.kind === "round" || p.kind === "square" || p.kind === "finger") continue;
+function drop(p) {
+  const id = netId[p.net];
   const spot = [[0, p.h / 2 + 0.75], [0, -p.h / 2 - 0.75], [p.w / 2 + 0.75, 0], [-p.w / 2 - 0.75, 0]].map(([a, b]) => [p.x + a, p.y + b])
-    .find(([x, y]) => conflict(0, cell(x, y), netId[p.net], RING2) === 0 && conflict(1, cell(x, y), netId[p.net], RING2) === 0 && vias.every(v => Math.hypot(v[0] - x, v[1] - y) > 0.9));
-  if (spot) { vias.push(spot); taken.push([...spot, 1]); stubs.push(`M${n(p.x)} ${n(p.y)}L${n(spot[0])} ${n(spot[1])}`); }
+    .find(([x, y]) => x > 1 && y > 1 && x < W - 1 && y < H - 1 && conflict(0, cell(x, y), id, RING2) === 0 && conflict(1, cell(x, y), id, RING2) === 0 && vias.every(v => Math.hypot(v[0] - x, v[1] - y) > 0.9));
+  if (spot) { vias.push(spot); stubs.push(`M${n(p.x)} ${n(p.y)}L${n(spot[0])} ${n(spot[1])}`); settle({ x: spot[0], y: spot[1], w: 0.8, h: 0.8, net: p.net, kind: "hidden" }); }
 }
+pads.filter(p => /^gnd/.test(p.net) && !/round|square|finger|slot/.test(p.kind)).forEach(drop);
+
+/* ---------- Small parts in the gaps, once the main tracks are down ---------- */
+
+const refs = { C: 13, R: 11, D: 4, Q: 0, L: 1, TP: 0, SW: 0, RV: 0, RN: 0, F: 0 };
+const pill = (x, y, w, h, cls, rx = 0) => rect(x - w / 2, y - h / 2, w, h, cls, rx);
+const disc = (x, y, radius, cls) => `<circle class="${cls}" cx="${n(x)}" cy="${n(y)}" r="${n(radius)}"/>`;
+const pick = list => list[Math.floor((uneven(0.499) + 0.5) * list.length)];
+const smd = (gap, w, h) => [[-gap, 0, w, h], [gap, 0, w, h]];
+const holesAt = gap => [[-gap, 0, 1.3, 1.3, "round"], [gap, 0, 1.3, 1.3, "round"]];
+const small = (body, values) => ({ ref: values ? "R" : "C", w: 2.9, h: 1.1, pads: smd(0.8, 0.85, 0.95), draw: (x, y) => pill(x, y, 1.7, 0.85, "end", 0.08) + pill(x, y, 1, 0.85, body) +
+  (values ? `<path class="etch" stroke-width="0.6" d="${text(pick(values), x, y, 0.38)}"/>` : "") });
+const electrolytic = (d, value) => ({ ref: "C", w: d + 2, h: d + 0.5, pads: smd(d / 2 + 0.1, 1.5, 1), draw: (x, y) => pill(x, y, d + 0.3, d + 0.3, "base", 0.6) + disc(x, y, d / 2, "metal") +
+  `<path class="stripe" d="M${n(x - d * 0.3)} ${n(y - d * 0.4)}A${n(d / 2)} ${n(d / 2)} 0 0 0 ${n(x - d * 0.3)} ${n(y + d * 0.4)}z"/>` + mark(value, x + d * 0.1, y, [d * 0.17, d * 0.17], "dark") });
+const PARTS = {
+  resistor: small("body-r", ["103", "472", "331", "220", "104", "512"]),
+  capacitor: small("body-c"),
+  can: electrolytic(6.3, ["100", "16V"]),
+  smallCan: electrolytic(4.3, ["47", "25V"]),
+  film: { ref: "C", w: 6.6, h: 2.9, pads: holesAt(2.2), draw: (x, y) => pill(x, y, 6.4, 2.7, "film", 0.25) + mark([pick(["100NK63", "330NK63", "470NK63"])], x, y, [0.88, 0.88], "red") },
+  disc: { ref: "C", w: 4, h: 1.8, pads: holesAt(1.25), draw: (x, y) => pill(x, y, 3.8, 1.6, "disc", 0.8) + pill(x - 0.4, y - 0.35, 2, 0.3, "shine", 0.15) },
+  tantalum: { ref: "C", w: 5, h: 2.1, pads: smd(1.8, 1.3, 1.4), draw: (x, y) => pill(x, y, 4, 1.2, "leg") + pill(x, y, 3.5, 1.9, "film", 0.1) + pill(x - 1.35, y, 0.5, 1.9, "stripe") + mark(["107"], x + 0.3, y, [0.8, 0.8], "red") },
+  axial: { ref: "R", w: 9.4, h: 2, pads: holesAt(4), draw: (x, y) => `<path class="lead" d="M${n(x - 4)} ${n(y)}h80"/>` + pill(x, y, 4.6, 1.5, "ohm", 0.6) + pill(x - 1.7, y, 1.2, 1.8, "ohm", 0.5) + pill(x + 1.7, y, 1.2, 1.8, "ohm", 0.5) +
+    [-1.7, -0.8, -0.1, 1.7].map((dx, i) => pill(x + dx, y, 0.35, i % 3 ? 1.5 : 1.8, i === 3 ? "band-gold" : pick(["band-a", "band-b", "band-c", "band-d"]))).join("") },
+  diode: { ref: "D", w: 6, h: 2.6, pads: smd(2.2, 1.5, 1.6), draw: (x, y) => pill(x, y, 5, 1.4, "leg") + pill(x, y, 4, 2.4, "chip", 0.15) + pill(x - 1.4, y, 0.5, 2.4, "end") + mark(["SS14"], x + 0.4, y, [0.7, 0.7]) },
+  transistor: { ref: "Q", w: 3.2, h: 3.6, pads: [[-0.95, 1.2, 0.8, 1], [0.95, 1.2, 0.8, 1], [0, -1.2, 0.8, 1]], draw: (x, y) => pill(x - 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x + 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x, y - 0.9, 0.4, 0.9, "leg") + pill(x, y, 2.9, 1.4, "chip", 0.1) + mark(["1AM"], x, y, [0.65, 0.65]) },
+  array: { ref: "RN", w: 4.2, h: 3.2, pads: [-1.5, -0.5, 0.5, 1.5].flatMap(a => [[a, -1, 0.6, 1], [a, 1, 0.6, 1]]), draw: (x, y) => [-1.5, -0.5, 0.5, 1.5].map(a => pill(x + a, y, 0.6, 2.2, "end")).join("") + pill(x, y, 4, 1.4, "body-r") + mark(["103"], x, y, [0.7, 0.7]) },
+  coil: { ref: "L", w: 6.4, h: 5.2, pads: smd(2.2, 1.6, 3), draw: (x, y) => pill(x, y, 5.2, 5.2, "choke", 0.7) + disc(x, y, 1.9, "choke-ring") + mark(["100"], x, y, [1, 1]) },
+  button: { ref: "SW", w: 8.4, h: 6, pads: [[-3.4, -2, 1.4, 1], [3.4, -2, 1.4, 1], [-3.4, 2, 1.4, 1], [3.4, 2, 1.4, 1]], draw: (x, y) => pill(x, y, 6, 6, "metal", 0.4) + [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]].map(([a, b]) => disc(x + a, y + b, 0.4, "slot-cut")).join("") + disc(x, y, 1.75, "knob") },
+  trimmer: { ref: "RV", w: 6.4, h: 5.4, pads: [[-2, 1.5, 1.2, 1.2, "round"], [2, 1.5, 1.2, 1.2, "round"], [0, -1.5, 1.2, 1.2, "round"]], draw: (x, y) => pill(x, y, 6.2, 5.2, "trim", 0.3) + disc(x + 1.9, y - 1.4, 0.75, "brass") + `<path class="slit" d="M${n(x + 1.4)} ${n(y - 1.1)}l10 -6"/>` + mark(["1K", "W103"], x - 0.6, y + 0.5, [0.95, 0.95], "pale") },
+  fuse: { ref: "F", w: 4.4, h: 1.9, pads: smd(1.5, 1.1, 1.7), draw: (x, y) => pill(x, y, 3.4, 1.6, "end", 0.1) + pill(x, y, 2.1, 1.6, "fuse") + mark(["T1A"], x, y, [0.65, 0.65], "dark") },
+  point: { ref: "TP", w: 1.6, h: 1.6, pads: [[0, 0, 1.3, 1.3, "test"]], draw: () => "" }
+};
+
+// Everything a new part has to keep clear of
+const busy = new Uint8Array(N);
+const block = (x0, y0, x1, y1) => { for (let y = Math.max(0, Math.round(y0 / GRID)); y <= Math.min(NY - 1, y1 / GRID); y++) for (let x = Math.max(0, Math.round(x0 / GRID)); x <= Math.min(NX - 1, x1 / GRID); x++) busy[y * NX + x] = 1; };
+block(0, 0, W, 1.4); block(0, H - 1.4, W, H); block(0, 0, 1.4, H); block(W - 1.4, 0, W, H);
+for (const p of pads) block(p.x - p.w / 2 - 0.4, p.y - p.h / 2 - 0.4, p.x + p.w / 2 + 0.4, p.y + p.h / 2 + 0.4);
+for (const [x, y, reach] of [...holes.map(h => [...h, 3]), ...fiducials.map(f => [...f, 1.6]), ...vias.map(v => [...v, 0.6]), ...clear, [U1.x, U1.y, U1.body / 2 + 1.8]]) block(x - reach, y - reach, x + reach, y + reach);
+for (const [, x, y, w, h] of [...under, ...over].join("").matchAll(/<rect [^>]*x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/g)) block(x / S - 0.4, y / S - 0.4, (+x + +w) / S + 0.4, (+y + +h) / S + 0.4);
+for (const [, x, y] of silk.join("").matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)) block(x / S - 0.5, y / S - 0.5, x / S + 0.5, y / S + 0.5);
+laid[0].forEach((id, i) => { if (id) { const x = (i % NX) * GRID, y = Math.floor(i / NX) * GRID; block(x - 0.3, y - 0.3, x + 0.3, y + 0.3); } });
+
+const sum = new Int32Array(N);
+const recount = () => { for (let i = 0; i < N; i++) sum[i] = busy[i] + (i % NX ? sum[i - 1] : 0) + (i >= NX ? sum[i - NX] : 0) - (i % NX && i >= NX ? sum[i - NX - 1] : 0); };
+const roomy = (x, y, w, h) => {
+  const x0 = Math.round((x - w / 2) / GRID) - 1, x1 = Math.round((x + w / 2) / GRID), y0 = Math.round((y - h / 2) / GRID) - 1, y1 = Math.round((y + h / 2) / GRID);
+  return x0 >= 0 && y0 >= 0 && x1 < NX && y1 < NY && sum[y1 * NX + x1] - sum[y0 * NX + x1] - sum[y1 * NX + x0] + sum[y0 * NX + x0] === 0;
+};
+
+// Put a row of matching parts in the free spot furthest from others like it
+const added = [];
+function fill(kind, count = 1) {
+  const part = PARTS[kind], pitch = part.h + (part.pads[0][4] === "round" ? 0.5 : 0.9);
+  const w = part.w + 0.4, h = part.h + pitch * (count - 1) + 0.4, side = 2.4;   // room for the references at one end
+  recount();
+  let best = null;
+  for (const turn of [false, true]) for (let y = 2; y < H - 1; y += 0.5) for (let x = 2; x < W - 1; x += 0.5) {
+    const [fw, fh] = count > 1 ? [w + side, h] : [w, h + 1.4];
+    if (!(turn ? roomy(x, y, fh, fw) : roomy(x, y, fw, fh))) continue;
+    const near = Math.min(40, ...added.map(o => Math.hypot(o.x - x, o.y - y) * (o.kind === kind ? 1 : 2.2)));
+    const score = near + uneven(1.5);
+    if (!best || score > best.score) best = { x, y, turn, score, fw, fh };
+  }
+  if (!best) return false;
+  const { x, y, turn, fw, fh } = best;
+  const place = (a, b) => turn ? [x - b, y + a] : [x + a, y + b];
+  for (let i = 0; i < count; i++) {
+    const a = count > 1 ? side / 2 : 0, b = count > 1 ? (i - (count - 1) / 2) * pitch : 0.7;
+    const [px, py] = place(a, b), ref = part.ref + ++refs[part.ref];
+    const own = part.pads.map(([dx, dy, pw, ph, type = "smd"]) => { const [qx, qy] = place(a + dx, b + dy); return pad(qx, qy, turn ? ph : pw, turn ? pw : ph, "", type); });
+    const body = part.draw(px, py);
+    over.push(turn && body ? `<g transform="rotate(90 ${n(px)} ${n(py)})">${body}</g>` : body);
+    const [rx, ry] = count > 1 ? place(-part.w / 2 - 0.1, b) : place(0, b - part.h / 2 - 0.7);
+    print(ref, rx, ry, 0.8, "middle", turn);
+    added.push({ kind, x: px, y: py, pads: own });
+  }
+  if (turn) block(x - fh / 2, y - fw / 2, x + fh / 2, y + fw / 2); else block(x - fw / 2, y - fh / 2, x + fw / 2, y + fh / 2);
+  return true;
+}
+const mix = TALL
+  ? [["can"], ["button"], ["trimmer"], ["axial", 3], ["smallCan"], ["film"], ["smallCan"], ["axial", 2], ["diode"], ["film"], ["array"], ["tantalum"], ["transistor"], ["disc"], ["tantalum"], ["transistor"], ["disc"], ["fuse"]]
+  : [["can"], ["button"], ["axial", 4], ["trimmer"], ["can"], ["coil"], ["axial", 3], ["smallCan"], ["film", 2], ["smallCan"], ["diode"], ["axial", 2], ["film"], ["array"], ["smallCan"], ["diode"], ["tantalum"], ["array"], ["transistor", 1], ["disc"], ["film"], ["transistor"], ["tantalum"], ["disc"], ["transistor"], ["disc"], ["tantalum"], ["fuse"], ["disc"]];
+for (const [kind, count] of mix) fill(kind, count);
+for (const count of [4, 3, 3, 4, 3, 2, 2, 2, 2]) fill(pick(["resistor", "capacitor"]), count);
+for (let i = 0; i < (TALL ? 26 : 50); i++) fill(i % 6 === 5 ? "point" : i % 2 ? "resistor" : "capacitor");
+
+// Wire each new part to a spare pin nearby, or to its neighbour, and ground the rest
+const fresh = added.flatMap(o => o.pads);
+let last = Object.keys(netId).length;
+const join = (net, ...list) => { nets[net] = { pads: list }; netId[net] ||= ++last; for (const p of list) { p.net = net; settle(p); } };
+const refresh = () => { for (const [ring, maps] of nearFixed) maps.forEach((m, l) => spread(fixed[l], ring, m)); };
+fresh.forEach(settle); refresh();
+let wired = 0;
+for (const o of added) for (const p of o.pads.filter((_, i) => i % 2 === 0)) {
+  if (p.net) continue;
+  const spare = pads.filter(q => !q.net && q !== p && !o.pads.includes(q) && q.kind !== "slot" && Math.hypot(q.x - p.x, q.y - p.y) < 22)
+    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 2);
+  for (const q of spare) {
+    const net = `aux:${wired}`;
+    join(net, p, q); refresh();
+    const path = route(netId[net], cell(p.x, p.y), cell(q.x, q.y), true);
+    if (path) { const job = { name: net, id: netId[net], a: p, b: q, path }; jobs.push(job); trace(job); redraw(); wired++; break; }
+    p.net = q.net = ""; settle(p); settle(q); refresh();
+  }
+}
+fresh.filter(p => !p.net && !/round|test/.test(p.kind)).forEach(p => { join(ground(), p); refresh(); drop(p); });
+refresh();
+console.log(`${added.length} small parts added, ${wired} of their tracks routed`);
+
+const taken = [...pads.map(p => [p.x, p.y, Math.max(p.w, p.h) / 2 + 0.6]), ...vias.map(v => [...v, 1]), ...holes.map(h => [...h, 3]), ...clear];
+const free = (x, y) => taken.every(([a, b, r]) => Math.hypot(a - x, b - y) > r) && conflict(0, cell(x, y), -5, RING2) === 0 && conflict(1, cell(x, y), -5, RING2) === 0;
+
 // Stitching vias tie the ground pours together
 for (let y = 1; y < H; y += 3) for (let x = 1; x < W; x += 3) { const edge = x < 2 || y < 2 || x > W - 2 || y > H - 2; if ((edge || (x * 7 + y * 3) % 5 < 2) && free(x, y)) vias.push([x, y]); }
 

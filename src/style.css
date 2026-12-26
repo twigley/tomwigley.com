@@ -190,6 +190,23 @@ html:not(.js) .screen__hint,
 .board .body-r { fill: #1d2022; }
 .board .body-led { fill: #f3f1e4; }
 .board .glow { fill: #f0c75e; }
+.board .base { fill: #1b1e20; }
+.board .stripe { fill: #2a2d2f; }
+.board .film { fill: #e6c566; stroke: #a98a35; stroke-width: 0.8; }
+.board .disc { fill: #d9752b; stroke: #9a4d16; stroke-width: 0.8; }
+.board .shine { fill: #f0a262; }
+.board .lead { fill: none; stroke: #ced3d0; stroke-width: 4; }
+.board .ohm { fill: #59a9a6; }
+.board .band-a { fill: #7a4a26; }
+.board .band-b { fill: #17191b; }
+.board .band-c { fill: #b8322a; }
+.board .band-d { fill: #d98324; }
+.board .band-gold { fill: #c9a03d; }
+.board .knob { fill: #1d2022; stroke: #0e1011; stroke-width: 1; }
+.board .trim { fill: #2f74b5; stroke: #1c4f80; stroke-width: 0.8; }
+.board .brass { fill: #d9b45a; }
+.board .slit { fill: none; stroke: #6d5316; stroke-width: 2; }
+.board .fuse { fill: #e8e6da; }
 .board .hit { fill: transparent; }
 .board .glass { fill: #07130e; }
 .board .crease { fill: none; stroke: #7e8481; stroke-width: 1.5; }
@@ -205,6 +222,8 @@ html:not(.js) .screen__hint,
 }
 .board .bright { stroke: #d3d8d5; }
 .board .dark { stroke: #4a514e; }
+.board .red { stroke: #8f3a22; }
+.board .pale { stroke: #dbe6f0; }
 
 /* Specks of the part showing through the ink */
 .board .worn {
@@ -213,6 +232,8 @@ html:not(.js) .screen__hint,
 	stroke-dasharray: 0.4 7 1.1 12 0.2 5 0.7 16;
 }
 .board .worn.dark { stroke: #b4b9b6; }
+.board .worn.red { stroke: #e6c566; }
+.board .worn.pale { stroke: #2f74b5; }
 
 /* Parts that open a section */
 
