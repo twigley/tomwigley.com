@@ -511,7 +511,7 @@ const PARTS = {
   transistor: { ref: "Q", w: 3.2, h: 3.6, pads: [[-0.95, 1.2, 0.8, 1], [0.95, 1.2, 0.8, 1], [0, -1.2, 0.8, 1]], draw: (x, y) => pill(x - 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x + 0.95, y + 0.9, 0.4, 0.9, "leg") + pill(x, y - 0.9, 0.4, 0.9, "leg") + pill(x, y, 2.9, 1.4, "chip", 0.1) + mark(["1AM"], x, y, [0.65, 0.65]) },
   array: { ref: "RN", w: 4.2, h: 3.2, pads: [-1.5, -0.5, 0.5, 1.5].flatMap(a => [[a, -1, 0.6, 1], [a, 1, 0.6, 1]]), draw: (x, y) => [-1.5, -0.5, 0.5, 1.5].map(a => pill(x + a, y, 0.6, 2.2, "end")).join("") + pill(x, y, 4, 1.4, "body-r") + mark(["103"], x, y, [0.7, 0.7]) },
   coil: { ref: "L", w: 6.4, h: 5.2, pads: smd(2.2, 1.6, 3), draw: (x, y) => pill(x, y, 5.2, 5.2, "choke", 0.7) + disc(x, y, 1.9, "choke-ring") + mark(["100"], x, y, [1, 1]) },
-  button: { ref: "SW", w: 8.4, h: 6, pads: [[-3.4, -2, 1.4, 1], [3.4, -2, 1.4, 1], [-3.4, 2, 1.4, 1], [3.4, 2, 1.4, 1]], draw: (x, y) => pill(x, y, 6, 6, "metal", 0.4) + [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]].map(([a, b]) => disc(x + a, y + b, 0.4, "slot-cut")).join("") + disc(x, y, 1.75, "knob") },
+  button: { ref: "SW", label: "RESET", w: 8.4, h: 6, pads: [[-3.4, -2, 1.4, 1], [3.4, -2, 1.4, 1], [-3.4, 2, 1.4, 1], [3.4, 2, 1.4, 1]], draw: (x, y) => `<g class="reset" role="button" tabindex="0" aria-label="Reset the display">` + pill(x, y, 6, 6, "metal", 0.4) + [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]].map(([a, b]) => disc(x + a, y + b, 0.4, "slot-cut")).join("") + disc(x, y, 1.75, "knob") + pill(x, y + 0.6, 10, 10, "hit") + "</g>" },
   trimmer: { ref: "RV", w: 6.4, h: 5.4, pads: [[-2, 1.5, 1.2, 1.2, "round"], [2, 1.5, 1.2, 1.2, "round"], [0, -1.5, 1.2, 1.2, "round"]], draw: (x, y) => pill(x, y, 6.2, 5.2, "trim", 0.3) + disc(x + 1.9, y - 1.4, 0.75, "brass") + `<path class="slit" d="M${n(x + 1.4)} ${n(y - 1.1)}l10 -6"/>` + mark(["1K", "W103"], x - 0.6, y + 0.5, [0.95, 0.95], "pale") },
   fuse: { ref: "F", w: 4.4, h: 1.9, pads: smd(1.5, 1.1, 1.7), draw: (x, y) => pill(x, y, 3.4, 1.6, "end", 0.1) + pill(x, y, 2.1, 1.6, "fuse") + mark(["T1A"], x, y, [0.65, 0.65], "dark") },
   point: { ref: "TP", w: 1.6, h: 1.6, pads: [[0, 0, 1.3, 1.3, "test"]], draw: () => "" }
@@ -540,9 +540,10 @@ function fill(kind, count = 1) {
   const part = PARTS[kind], pitch = part.h + (part.pads[0][4] === "round" ? 0.5 : 0.9);
   const w = part.w + 0.4, h = part.h + pitch * (count - 1) + 0.4, side = 2.4;   // room for the references at one end
   recount();
+  const below = part.label ? 2.2 : 0;
   let best = null;
-  for (const turn of [false, true]) for (let y = 2; y < H - 1; y += 0.5) for (let x = 2; x < W - 1; x += 0.5) {
-    const [fw, fh] = count > 1 ? [w + side, h] : [w, h + 1.4];
+  for (const turn of part.label ? [false] : [false, true]) for (let y = 2; y < H - 1; y += 0.5) for (let x = 2; x < W - 1; x += 0.5) {
+    const [fw, fh] = count > 1 ? [w + side, h] : [w, h + 1.4 + below];
     if (!(turn ? roomy(x, y, fh, fw) : roomy(x, y, fw, fh))) continue;
     const near = Math.min(40, ...added.map(o => Math.hypot(o.x - x, o.y - y) * (o.kind === kind ? 1 : 2.2)));
     const score = near + uneven(1.5);
@@ -552,13 +553,14 @@ function fill(kind, count = 1) {
   const { x, y, turn, fw, fh } = best;
   const place = (a, b) => turn ? [x - b, y + a] : [x + a, y + b];
   for (let i = 0; i < count; i++) {
-    const a = count > 1 ? side / 2 : 0, b = count > 1 ? (i - (count - 1) / 2) * pitch : 0.7;
+    const a = count > 1 ? side / 2 : 0, b = count > 1 ? (i - (count - 1) / 2) * pitch : 0.7 - below / 2;
     const [px, py] = place(a, b), ref = part.ref + ++refs[part.ref];
     const own = part.pads.map(([dx, dy, pw, ph, type = "smd"]) => { const [qx, qy] = place(a + dx, b + dy); return pad(qx, qy, turn ? ph : pw, turn ? pw : ph, "", type); });
     const body = part.draw(px, py);
     over.push(turn && body ? `<g transform="rotate(90 ${n(px)} ${n(py)})">${body}</g>` : body);
     const [rx, ry] = count > 1 ? place(-part.w / 2 - 0.1, b) : place(0, b - part.h / 2 - 0.7);
     print(ref, rx, ry, 0.8, "middle", turn);
+    if (part.label) label(part.label, px, py + part.h / 2 + 1.3, 1.5);
     added.push({ kind, x: px, y: py, pads: own });
   }
   if (turn) block(x - fh / 2, y - fw / 2, x + fh / 2, y + fw / 2); else block(x - fw / 2, y - fh / 2, x + fw / 2, y + fh / 2);
