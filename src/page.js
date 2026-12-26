@@ -29,22 +29,9 @@ ${path && html`<link rel="canonical" href="${site.url}${path}">`}
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <style>${raw(css)}</style>
-<script>
-document.documentElement.classList.add("js");
-document.documentElement.classList.toggle("dark", (localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark");
-</script>
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<header class="top">
-  <a class="top__name" href="/">${path === "/" ? html`<h1>${site.name}</h1>` : site.name}</a>
-  <nav class="top__nav">
-    <a href="/#work">Work</a>
-    <a href="/#projects">Projects</a>
-    <a href="/#experience">Experience</a>
-    <a href="/#skills">Skills</a>
-  </nav>
-  <button class="top__theme" type="button" aria-label="Switch between light and dark"></button>
-</header>
 <main>
 ${main}
 </main>
@@ -54,7 +41,7 @@ ${main}
   <a href="${site.instagram}">Instagram</a>
   <a href="${site.github}">GitHub</a>
 </footer>
-<script>${raw(js)}</script>
+${js && html`<script>${raw(js)}</script>`}
 </body>
 </html>
 `.text;
@@ -65,7 +52,7 @@ const project = (site, repos) => item => {
   const facts = repo && [repo.language, repo.stars && `${repo.stars} star${repo.stars === 1 ? "" : "s"}`, `Updated ${repo.updated}`].filter(Boolean);
   return html`
       <div>
-        ${item.image && html`<img class="${item.paper ? "paper" : ""}" src="/images/${item.image}" alt="${item.alt}" width="4" height="3" loading="lazy">`}
+        ${item.image && html`<img src="/images/${item.image}" alt="${item.alt}" width="4" height="3" loading="lazy">`}
         <h3><a href="${site.github}/${item.repo}">${item.name}</a></h3>
         <p>${item.text}${item.demo && html` <a href="${item.demo}" aria-label="Try ${item.name}">Try it</a>.`}</p>
         ${facts && html`<p class="facts">${facts.join(" / ")}</p>`}
@@ -74,6 +61,8 @@ const project = (site, repos) => item => {
 
 export function home({ site, repos, boards, ...assets }) {
   return layout({ site, ...assets, title: site.name, path: "/", main: html`
+<h1 class="unseen">${site.name}</h1>
+
 <div class="desk">
   <svg class="board__defs" aria-hidden="true">
     <defs>
@@ -132,7 +121,7 @@ export function home({ site, repos, boards, ...assets }) {
 export function notFound({ site, ...assets }) {
   return layout({ site, ...assets, title: "Page not found", main: html`
 <div class="lost">
-  <h2>Page not found</h2>
+  <h1>Page not found</h1>
   <p>There's nothing at this address. Go to the <a href="/">home page</a>.</p>
 </div>` });
 }

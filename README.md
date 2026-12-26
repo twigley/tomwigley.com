@@ -13,7 +13,7 @@ npm run board   # redraw the circuit board, takes about a minute
 - `content.js`: all the text, including work, projects, experience and skills
 - `src/page.js`: the HTML
 - `src/style.css`: colours and layout
-- `src/board.js` and `src/theme.js`: scripts that run in the browser
+- `src/board.js`: the script that runs in the browser
 - `src/board-wide.svg` and `src/board-tall.svg`: the board for wide screens and phones, both drawn by `scripts/board.js`
 - `static/`: files copied as they are, such as images, fonts, icons and redirects
 - `photos/`: photo galleries, which aren't on the site at the moment

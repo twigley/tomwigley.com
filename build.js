@@ -24,15 +24,15 @@ async function repos() {
   }
 }
 
-const [css, theme, board, wide, tall, details] = await Promise.all([
-  read("style.css"), read("theme.js"), read("board.js"), read("board-wide.svg"), read("board-tall.svg"), repos()
+const [css, js, wide, tall, details] = await Promise.all([
+  read("style.css"), read("board.js"), read("board-wide.svg"), read("board-tall.svg"), repos()
 ]);
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT);
 await Promise.all([
   cp("static", OUT, { recursive: true }),
-  writeFile(`${OUT}/index.html`, home({ site, repos: details, boards: [wide, tall], css, js: theme + board })),
-  writeFile(`${OUT}/404.html`, notFound({ site, css, js: theme }))
+  writeFile(`${OUT}/index.html`, home({ site, repos: details, boards: [wide, tall], css, js })),
+  writeFile(`${OUT}/404.html`, notFound({ site, css }))
 ]);
 console.log(`Built ${OUT}`);

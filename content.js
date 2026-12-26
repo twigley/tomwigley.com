@@ -61,8 +61,7 @@ export default {
       repo: "ax84-p1-plus",
       text: "A KiCad schematic for a modified valve guitar amp. Work in progress.",
       image: "ax84.webp",
-      alt: "Part of the valve amp schematic",
-      paper: true
+      alt: "Part of the valve amp schematic"
     },
     {
       name: "octopus-influxdb",

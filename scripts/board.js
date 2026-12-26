@@ -5,7 +5,7 @@ import fs from "node:fs";
 import site from "../content.js";
 
 const TALL = process.argv[2] === "tall";
-const [W, H] = TALL ? [64, 134] : [144, 80];
+const [W, H] = TALL ? [64, 141] : [144, 80];
 const GRID = 0.25, S = 10;
 const OUT = `src/board-${TALL ? "tall" : "wide"}.svg`;
 
@@ -127,7 +127,7 @@ function header(ref, x, y, labels, inward) {
 }
 
 // Main processor. Its pins are handed out by direction, so tracks leave towards the part they reach.
-const U1 = { ...(TALL ? { x: 32, y: 82 } : { x: 78, y: 48 }), pins: 24, body: 14 };
+const U1 = { ...(TALL ? { x: 32, y: 89 } : { x: 78, y: 48 }), pins: 24, body: 14 };
 function processor() {
   const { x, y, pins, body } = U1, reach = body / 2 + 0.9, total = pins * 4;
   const wanted = Object.keys(nets).filter(k => /(^|:)skills(:|$)/.test(k) || k.startsWith("dc:")).map(name => {
@@ -177,7 +177,7 @@ function screen(x, y, w, h) {
   const pins = 8;
   for (let i = 0; i < pins; i++) pad(x + w / 2 + (i - 3.5) * 2.5, y + h - 1.4, 1.5, 1.5, i === 0 ? ground() : i === 1 ? "" : link("display", "skills", i), i ? "round" : "square");
   under.push(rect(x, y, w, h, "module", 0.8) + rect(x + 1.2, y + 1.2, w - 2.4, h - 4.4, "glass", 0.4));
-  print("DS1", x + 2, y - 1.2, 1.05);
+  print("DS1", x + w - 2, y - 1.2, 1.05);
 }
 
 // Radio-style module under a metal can
@@ -251,34 +251,43 @@ function fingers(id, x) {
   group(id, `<path class="silk" d="${text(id.toUpperCase(), x + 3.5, H - 5, 1.2)}"/><rect class="hit" x="${n(x - 0.5)}" y="${n(H - 6)}" width="80" height="60"/>`);
 }
 
+// The name, printed large
+const clear = [];
+function title(x, y, size) {
+  over.push(`<path class="silk title" d="${text(site.name.toUpperCase(), x, y, size, "start")}"/>`);
+  for (let i = 0; i < site.name.length * 0.93 * size; i += 2) clear.push([x + i, y, size / 2 + 1]);   // no vias through the letters
+}
+
 /* ---------- Placement ---------- */
 
 let fiducials;
 if (TALL) {
-  fiducials = [[10, 15], [54, 131]];
+  fiducials = [[10, 15], [54, 138]];
   usb("J1", 19); socket8("J4", 43, true);
-  screen(4, 18.5, 56, 31);
-  can("U6", 5, 55, 25, 14, -1);
-  socket("J5", 36.5, 56, 21, 12);
-  header("J2", 3.5, 76, ["GND", "PYTHON", "BASH", "GIT", "JENKINS", "CHEF", "PACKER", "SNYK", "3V3"], 1);
-  header("J3", 60.5, 76, ["GND", "KAFKA", "HADOOP", "REDIS", "POSTGRES", "ELASTIC", "NGINX", "VAULT", "5V"], -1);
-  soic("U3", "EXPERIENCE", 17, 107, 28, Array.from({ length: 28 }, (_, i) => i > 15 && i < 24 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
-  soic("U8", "PROMETHEUS", 50, 102, 16, [...many("prometheus", "grafana", 4), NC, NC, NC, ground(), ...many("prometheus", "skills", 4), NC, NC, NC, NC], "prometheus", 3.9, "TSDB 9100");
-  lights(45.5, 108.5);
-  crystal(35.5, 98.5);
-  const tools = (name, x, ref, nets, second) => soic(ref, name.toUpperCase(), x, 122.5, 14, nets, name, 3.9, second);
+  title(4.2, 21.5, 3.4);
+  screen(4, 25.5, 56, 31);
+  can("U6", 5, 62, 25, 14, -1);
+  socket("J5", 36.5, 63, 21, 12);
+  header("J2", 3.5, 83, ["GND", "PYTHON", "BASH", "GIT", "JENKINS", "CHEF", "PACKER", "SNYK", "3V3"], 1);
+  header("J3", 60.5, 83, ["GND", "KAFKA", "HADOOP", "REDIS", "POSTGRES", "ELASTIC", "NGINX", "VAULT", "5V"], -1);
+  soic("U3", "EXPERIENCE", 17, 114, 28, Array.from({ length: 28 }, (_, i) => i > 15 && i < 24 ? link("experience", "skills", i) : i === 0 || i === 27 ? ground() : NC), "experience", 8, "FLASH MEMORY", 1.9);
+  soic("U8", "PROMETHEUS", 50, 109, 16, [...many("prometheus", "grafana", 4), NC, NC, NC, ground(), ...many("prometheus", "skills", 4), NC, NC, NC, NC], "prometheus", 3.9, "TSDB 9100");
+  lights(45.5, 115.5);
+  crystal(35.5, 105.5);
+  const tools = (name, x, ref, nets, second) => soic(ref, name.toUpperCase(), x, 129.5, 14, nets, name, 3.9, second);
   tools("terraform", 13, "U2", [link("terraform", "gcp", 4), link("terraform", "gcp", 5), NC, link("terraform", "aws", 5), NC, "tf:a", ground(), ...many("terraform", "skills", 4), NC, NC, ground()], "STATE-14");
   tools("docker", 31.5, "U4", [ground(), NC, NC, NC, NC, "do:a", NC, ...many("docker", "kubernetes", 2), ...many("docker", "skills", 4), ground()], "OCI-14");
   tools("kubernetes", 50, "U5", [ground(), NC, "ku:a", NC, NC, NC, NC, NC, ...many("kubernetes", "skills", 4), ...many("docker", "kubernetes", 2).reverse()], "K8S-14");
   fingers("gcp", 22); fingers("aws", 33);
-  chip2("C1", 13, 128.6, "tf:a", ""); chip2("C2", 47, 128.6, "ku:a", "", false, "c"); chip2("C3", 41.5, 116.5, "do:a", "", false, "c");
-  chip2("C8", 17, 73.5, "dc:0", ""); chip2("C9", 43.5, 73.3, "dc:1", ""); chip2("C10", 45.5, 93.5, "dc:2", ""); chip2("C11", 21, 93.5, "dc:3", "");
+  chip2("C1", 13, 135.6, "tf:a", ""); chip2("C2", 47, 135.6, "ku:a", "", false, "c"); chip2("C3", 41.5, 123.5, "do:a", "", false, "c");
+  chip2("C8", 17, 80.5, "dc:0", ""); chip2("C9", 43.5, 80.3, "dc:1", ""); chip2("C10", 45.5, 100.5, "dc:2", ""); chip2("C11", 21, 100.5, "dc:3", "");
   chip2("R1", 8.5, 9.5, "cc:1", "", true, "r", "512"); chip2("R2", 29.5, 11.5, "cc:2", "", true, "r", "512");
-  print("TOMWIGLEY.COM", 32, 71.6, 0.8);
+  print("TOMWIGLEY.COM", 32, 78.6, 0.8);
 } else {
   fiducials = [[10, 4], [134, 75.5]];
   usb("J1", 75);
-  screen(19, 7, 48, 31);
+  title(19.2, 5.8, 3);
+  screen(19, 10, 48, 31);
   header("J2", 3.5, 14.5, ["3V3", "GND", "PYTHON", "BASH", "RUBY", "PWSH", "YAML", "GIT", "GND", "TERRAGRUNT", "PACKER", "JENKINS", "GITLAB", "CHEF", "CHECKOV", "SNYK", "GND", "5V"], 1);
   header("J3", 140.5, 14.5, ["5V", "GND", "NGINX", "TRAEFIK", "CONSUL", "REDIS", "MONGODB", "CLOUDERA", "GND", "MYSQL", "POSTGRES", "RABBITMQ", "ELASTIC", "LOGSTASH", "NAGIOS", "ZABBIX", "GND", "3V3"], -1);
   can("U6", 84.5, 7, 21, 14, -1);
@@ -391,7 +400,6 @@ for (const name of names) {
 }
 const length = j => Math.hypot(j.a.x - j.b.x, j.a.y - j.b.y);
 let queue = [...jobs].sort((p, q) => length(p) - length(q)), tries = 0;
-const clear = job => { job.path = null; };
 const redraw = () => { laid[0].fill(0); laid[1].fill(0); for (const j of jobs) if (j.path) for (const s of j.path) laid[s >= N ? 1 : 0][s % N] = j.id; for (const [ring, maps] of nearLaid) maps.forEach((m, l) => spread(laid[l], ring, m)); };
 while (queue.length && tries++ < 1500) {
   const job = queue.shift();
@@ -402,7 +410,7 @@ while (queue.length && tries++ < 1500) {
     const l = s >= N ? 1 : 0, i = s % N, via = (k && path[k - 1] % N === i) || (k + 1 < path.length && path[k + 1] % N === i);
     for (const o of via ? RING2 : RING) for (const m of via ? [0, 1] : [l]) { const t = laid[m][i + o]; if (t && t !== job.id) { out.add(t); grudge[m][i + o] += 0.8; } }
   });
-  for (const j of jobs) if (j.path && out.has(j.id)) { clear(j); queue.push(j); }
+  for (const j of jobs) if (j.path && out.has(j.id)) { j.path = null; queue.push(j); }
   job.path = path; redraw();
 }
 console.log(`${jobs.filter(j => j.path).length} of ${jobs.length} tracks routed in ${tries} steps`);
@@ -424,7 +432,7 @@ for (const job of jobs) {
   sides[layer].push(d);
   tracks.push({ ...job, top: sides[0].join(""), bottom: sides[1].join("") });
 }
-const taken = [...pads.map(p => [p.x, p.y, Math.max(p.w, p.h) / 2 + 0.6]), ...vias.map(v => [...v, 1]), ...holes.map(h => [...h, 3])];
+const taken = [...pads.map(p => [p.x, p.y, Math.max(p.w, p.h) / 2 + 0.6]), ...vias.map(v => [...v, 1]), ...holes.map(h => [...h, 3]), ...clear];
 const free = (x, y) => taken.every(([a, b, r]) => Math.hypot(a - x, b - y) > r) && conflict(0, cell(x, y), -5, RING2) === 0 && conflict(1, cell(x, y), -5, RING2) === 0;
 
 // Each grounded pad drops to the ground plane through its own via, if there is room beside it

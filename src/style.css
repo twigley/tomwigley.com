@@ -29,17 +29,6 @@
 	--rule: #bfcbbb;
 }
 
-:root.dark {
-	color-scheme: dark;
-	--page: #0b1d16;
-	--text: #e4ebe4;
-	--link: #8fdcb8;
-	--muted: #a5b8ad;
-	--panel: #10271e;
-	--tile: #1b3a2d;
-	--rule: #28473a;
-}
-
 * {
 	box-sizing: border-box;
 	margin: 0;
@@ -54,7 +43,7 @@ html {
 
 body {
 	display: grid;
-	grid-template-rows: auto 1fr auto;
+	grid-template-rows: 1fr auto;
 	grid-template-columns: minmax(0, 1fr);
 	min-height: 100vh;
 	background-color: var(--page);
@@ -73,62 +62,7 @@ ul {
 	list-style: none;
 }
 
-/* Header and footer */
-
-.top {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	column-gap: var(--space);
-	padding: calc(var(--space) * 2);
-	background-color: var(--header);
-	color: var(--header-text);
-	font-family: var(--mono);
-	font-size: 0.875rem;
-}
-
-.top a {
-	color: inherit;
-	text-decoration: none;
-}
-
-.top h1 {
-	font: inherit;
-}
-
-.top__nav {
-	display: flex;
-	flex-wrap: wrap;
-	grid-column: 1 / -1;
-	column-gap: calc(var(--space) * 1.5);
-}
-
-.top__nav a:hover {
-	color: var(--accent);
-}
-
-.top__theme {
-	grid-area: 1 / 2;
-	width: 0.875rem;
-	height: 0.875rem;
-	margin-top: 0.25rem;
-	border: 1px solid currentColor;
-	border-radius: 50%;
-	background: linear-gradient(90deg, transparent 50%, currentColor 50%);
-	color: inherit;
-	cursor: pointer;
-	position: relative;
-}
-
-/* A larger area to tap */
-.top__theme::after {
-	content: "";
-	position: absolute;
-	inset: -0.9rem;
-}
-
-html:not(.js) .top__theme {
-	display: none;
-}
+/* Footer */
 
 .foot {
 	display: grid;
@@ -150,7 +84,7 @@ html:not(.js) .top__theme {
 
 .desk {
 	position: relative;
-	padding: 0 calc(var(--space) * 0.75) calc(var(--space) * 2);
+	padding: calc(var(--space) * 1.25) calc(var(--space) * 0.75) calc(var(--space) * 2);
 	overflow: clip;
 	background-color: var(--header);
 }
@@ -181,13 +115,13 @@ html:not(.js) .top__theme {
 
 .screen {
 	position: absolute;
-	top: 15.6%;
+	top: 19.5%;
 	left: 9.2%;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
 	width: 81.6%;
-	height: 19.4%;
+	height: 18.5%;
 	padding: 2.6cqw 3cqw;
 	color: #dff5e6;
 }
@@ -207,6 +141,15 @@ html:not(.js) .top__theme {
 	color: var(--accent);
 	font-family: var(--mono);
 	font-size: 3cqw;
+}
+
+/* For screen readers and search engines. The board shows the name as silkscreen */
+.unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 
 html:not(.js) .screen__hint,
@@ -261,6 +204,7 @@ html:not(.js) .screen__hint,
 }
 .board .fine { stroke-width: 0.6; }
 .board .dark { stroke: #4a504d; }
+.board .title { stroke-width: 4.2; }
 .board .name { stroke: #f2f5f0; stroke-width: 2.6; }
 .board .name.dark { stroke: #23302a; }
 
@@ -374,12 +318,14 @@ html:has(.sheet[open]) {
 	margin-bottom: var(--space);
 }
 
+h1,
 h2,
 .facts,
 .rows span:first-child {
 	font: 400 0.8125rem/1.8 var(--mono);
 }
 
+h1,
 h2 {
 	color: var(--link);
 	font-weight: 600;
@@ -416,11 +362,6 @@ h3 {
 	background-color: var(--tile);
 }
 
-/* Drawings with dark lines need a light background */
-.dark .cards .paper {
-	background-color: #d3dccd;
-}
-
 .rows li {
 	display: grid;
 	column-gap: var(--space);
@@ -448,18 +389,6 @@ h3 {
 		--space: 1.5rem;
 	}
 
-	.top {
-		grid-template-columns: 1fr 3fr auto;
-	}
-
-	.top__nav {
-		grid-column: 2;
-	}
-
-	.top__theme {
-		grid-area: 1 / 3;
-	}
-
 	.foot {
 		grid-template-columns: repeat(4, 1fr);
 	}
@@ -470,7 +399,7 @@ h3 {
 @media (min-width: 900px) {
 
 	.desk__board {
-		max-width: max(54rem, min(100rem, (100svh - 9rem) * 1.75));
+		max-width: max(54rem, min(100rem, (100svh - 5rem) * 1.75));
 	}
 
 	.board--wide {
@@ -482,15 +411,15 @@ h3 {
 	}
 
 	.screen {
-		top: 11.4%;
+		top: 15.2%;
 		left: 14.7%;
 		width: 31%;
-		height: 30.7%;
+		height: 32.1%;
 		padding: 1.3cqw 1.5cqw;
 	}
 
 	.screen__lead {
-		font-size: 2cqw;
+		font-size: 1.85cqw;
 	}
 
 	.screen__hint {
