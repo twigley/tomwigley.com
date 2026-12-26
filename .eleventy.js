@@ -57,8 +57,7 @@ module.exports = function(eleventyConfig) {
       outputQualityAvif = 75
     } = params;
 
-    // Tina CMS prefixes uploaded img src with a forward slash (?)
-    // Remove it from the image path if it exists
+    // Remove preceding slash from image path if it exists
     src = src.startsWith("/") ? src.slice(1) : src;
 
     let metadata = await Image(src, {
@@ -216,6 +215,7 @@ module.exports = function(eleventyConfig) {
 
   // Copy folders or static assets e.g. images to site output
   eleventyConfig.addPassthroughCopy({"assets/uploads/favicon.svg" : "/favicon.svg"});
+  eleventyConfig.addPassthroughCopy("_redirects");
 
   // Disable 11ty dev server live reload when using CMS locally
   eleventyConfig.setServerOptions({

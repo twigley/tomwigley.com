@@ -1,0 +1,26 @@
+---
+layout: layouts/base.njk
+section: photos
+title: Photos
+permalink: "/photos/index.html"
+eleventyComputed:
+  description: "{{ settings.metadata.seo.photos_description }}"
+---
+<article>
+
+  <header class="pb--4">
+
+    <div class="grid grid--intro">
+      <h1 class="grid__item--span-4 mw--readable">{{ title }}</h1>
+      <div class="grid__item--span-4 mw--readable markdown">{{ settings.metadata.photos_description | renderUsingMarkdown | escape | nl2br  }}</div>
+    </div>
+
+  </header>
+
+  {% set projectList = collections.projects | limit(settings.theme.theme_features.item_output_limit or 48) %}
+  {% include "components/projectList.njk" %}
+
+</article>
+
+{# Appended to <head> during build #}
+{% include "components/opengraph.njk" %}

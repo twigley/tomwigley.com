@@ -3,18 +3,81 @@ layout: layouts/base.njk
 section: home
 permalink: "/index.html"
 ---
-<article>
+<article class="profile">
 
-  <header class="pb--4">
+  <section class="profile__intro">
+    <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
+    <p><a href="{{ profile.linkedin_url }}">LinkedIn</a> / <a href="https://github.com/{{ profile.github_user }}">GitHub</a></p>
+  </section>
 
-    <div class="grid grid--intro">
-      <div class="grid__item--span-4 mw--readable markdown">{{ settings.metadata.site_description | renderUsingMarkdown | escape | nl2br  }}</div>
+  <section class="profile__section" id="work">
+    <h2>Selected work</h2>
+    <div>
+      <p class="mw--text">{{ profile.work_intro | renderUsingMarkdown | safe }}</p>
+      <div class="cards">
+        {% for item in profile.work %}
+          <div>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.text | renderUsingMarkdown | safe }}</p>
+          </div>
+        {% endfor %}
+      </div>
     </div>
+  </section>
 
-  </header>
+  <section class="profile__section" id="projects">
+    <h2>GitHub projects</h2>
+    <div class="cards">
+      {% for project in profile.projects %}
+        {% set repoUrl = "https://github.com/" + profile.github_user + "/" + project.repo %}
+        {% set details = github[project.repo | lower] %}
+        <div>
+          {% if project.image %}
+            {% set params = {
+              "src": project.image,
+              "alt": project.alt,
+              "classes": "cards__image",
+              "viewportSizes": "(min-width: 840px) 35vw, (min-width: 540px) 45vw, 90vw",
+              "outputWidths": [640, 1200],
+              "outputFormats": ["avif", "webp", "jpeg"]
+            } %}
+            {% generateImage params %}
+          {% endif %}
+          <h3><a href="{{ repoUrl }}">{{ project.name }}</a></h3>
+          <p>{{ project.text }}{% if project.demo %} <a href="{{ project.demo }}" aria-label="Try {{ project.name }}">Try it</a>.{% endif %}</p>
+          {% if details %}
+            <p class="text--small">{% if details.language %}{{ details.language }} / {% endif %}{% if details.stars %}{{ details.stars }} star{{ "s" if details.stars != 1 }} / {% endif %}Updated {{ details.updated }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
 
-  {% set projectList = collections.projects | limit(settings.theme.theme_features.item_output_limit or 48) %}
-  {% include "components/projectList.njk" %}
+  <section class="profile__section" id="experience">
+    <h2>Experience</h2>
+    <div>
+      <ul class="rows">
+        {% for job in profile.experience %}
+          <li>
+            <span>{{ job.dates }}</span>
+            <span><strong>{{ job.role }}</strong><br>{{ job.employer }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="profile__section" id="skills">
+    <h2>Skills</h2>
+    <ul class="rows">
+      {% for skill in profile.skills %}
+        <li>
+          <span>{{ skill.group }}</span>
+          <span>{{ skill.items }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
 
 </article>
 

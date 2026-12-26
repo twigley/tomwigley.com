@@ -7,9 +7,8 @@ metadata:
   # site subtitles are optional
   # site_subtitle_1: Photos
   # site_subtitle_2: UK
-  # Home page description, accepts markdown
-  site_description: |
-    A simple site for a simple man.
+  # Photos page description, accepts markdown
+  photos_description: |
     I take digital and film pictures.
     
     Main kit:
@@ -34,6 +33,8 @@ metadata:
     site_title: Tom Wigley
     # meta description
     site_description: >-
+      Tom Wigley, platform and DevOps engineer: work, open source projects and photos
+    photos_description: >-
       Photography and image portfolio
     # Adds a noindex <meta> tag on all site pages, be careful y'all!
     # Instead you can block indexing per-project with no_index: true
@@ -67,7 +68,7 @@ theme:
   theme_features:
     # enables the dark mode toggle and detects the user's dark mode preference
     enable_dark_mode: true
-    # max number of home page image grid items
+    # max number of Photos page image grid items
     item_output_limit: 48
     # animations transition in milliseconds
     transition_duration: 300
@@ -93,7 +94,7 @@ i18n:
   # single-language translations can be defined here
   site_social_title: Instagram
   site_git_title: Github
-# Internal config, hidden from Tina CMS
+# Internal config
 config:
   # define responsive image widths for project thumbnails and large images
   # modifying these will require a corresponding change to viewport sizes in responsive image markup
