@@ -1,7 +1,7 @@
 // Light up a part's tracks and neighbours on the home page board
 document.querySelectorAll(".board").forEach(board => {
-  const parts = board.querySelectorAll(".board__part");
-  const tracks = board.querySelectorAll(".board__track");
+  const parts = board.querySelectorAll(".part");
+  const tracks = board.querySelectorAll(".net");
 
   const light = id => {
     const linked = new Set([id]);

@@ -544,93 +544,64 @@ main:has(.profile) {
 	margin-top: var(--space);
 }
 
-/* Circuit board */
+/* Circuit board, drawn by scripts/board.js */
 
 .board {
 	display: block;
 	width: 100%;
-	max-width: 36rem;
+	max-width: 48rem;
 	margin: 0 auto;
-	filter: drop-shadow(0 1.25rem 1.25rem rgb(2 18 12 / 0.5));
+	filter: drop-shadow(0 1rem 1rem rgb(2 18 12 / 0.55));
 }
 
-.board__edge {
-	fill: #15573f;
-	stroke: #2b7a5a;
-	stroke-width: 2;
-}
-
-.board__hole {
-	fill: var(--color-header);
-	stroke: #d9b04c;
-	stroke-width: 3;
-}
-
-.board__track path {
+.board .edge { fill: #a9a273; }
+.board .pour { fill: url(#b-mask); }
+.board .gap,
+.board .wire,
+.board .net,
+.board .silk {
 	fill: none;
-	stroke: #3f9a75;
-	stroke-width: 4;
 	stroke-linecap: round;
 	stroke-linejoin: round;
-	transition: stroke var(--transition-time);
 }
+.board .gap { stroke: #0c4a30; stroke-width: 5.4; }
+.board .wire { stroke: #2b8f62; stroke-width: 2.3; }
+.board .net { stroke: transparent; stroke-width: 3; transition: stroke var(--transition-time); }
+.board .cut { fill: #0c4a30; }
+.board .ring { fill: #2b8f62; }
+.board .drill { fill: #08301f; }
+.board .gold { fill: #dcb558; }
+.board .tin { fill: #c3c8c5; }
+.board .hole { fill: var(--color-header); }
+.board .silk { stroke: #eef3ec; stroke-width: 1.5; }
+.board .chip { fill: url(#b-chip); stroke: #0e1011; stroke-width: 0.8; }
+.board .dimple { fill: #101213; }
+.board .leg { fill: #dfe3e0; }
+.board .metal { fill: url(#b-metal); stroke: #7e8481; stroke-width: 1; }
+.board .slot-cut { fill: #5c6260; }
+.board .module { fill: #123f5c; }
+.board .choke { fill: #3b3f41; stroke: #24282a; }
+.board .choke-ring { fill: #4c5153; }
+.board .end { fill: #d5d9d6; }
+.board .body-c { fill: #b89a72; }
+.board .body-r { fill: #1d2022; }
+.board .body-led { fill: #f3f1e4; }
+.board .glow { fill: #f0c75e; }
+.board .hit { fill: transparent; }
+.board .etch {
+	fill: none;
+	stroke: #a3aaa7;
+	stroke-width: 1.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.board .fine { stroke-width: 0.6; }
+.board .dark { stroke: #4a504d; }
 
-.board__track--under path {
-	stroke: #0f4532;
-}
-
-.board__track circle {
-	fill: var(--color-header);
-	stroke: #d9b04c;
-	stroke-width: 3;
-}
-
-.board__track .board__pulse {
-	stroke: var(--color-accent);
-	stroke-dasharray: 0.25 2;
-	stroke-dashoffset: 0.3;
-	opacity: 0;
-	animation: board-pulse 1.2s ease-in-out 1;
-}
-
-@keyframes board-pulse {
-	0% { opacity: 1; stroke-dashoffset: 0.25; }
-	90% { opacity: 1; }
-	100% { opacity: 0; stroke-dashoffset: -1; }
-}
-
-.board__pads {
-	fill: #d9b04c;
-}
-
-.board__chip {
-	fill: #16211d;
-	stroke: #2c3b35;
-	transition: stroke var(--transition-time);
-}
-
-.board__dot {
-	fill: #64756d;
-}
-
-.board text {
-	fill: #f0f4ea;
-	font-family: var(--font-mono);
-	font-size: 14.5px;
-	text-anchor: middle;
-	dominant-baseline: central;
-	pointer-events: none;
-}
-
-.board .board__part--main text {
-	font-size: 17px;
-	font-weight: 600;
-}
-
-.board .is-on path:not(.board__pulse),
-.board .is-on .board__chip {
-	stroke: var(--color-accent);
-}
+.board .net.is-on { stroke: var(--color-accent); }
+.board .part.is-on .etch:not(.dark),
+.board .part.is-on .silk { stroke: var(--color-accent); }
+.board .part.is-on .dark { stroke: #7a4b00; }
 
 @media (min-width: 540px) {
 
@@ -652,7 +623,7 @@ main:has(.profile) {
 	}
 
 	.profile__intro {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: 5fr 7fr;
 	}
 
 	.profile__section {
@@ -666,10 +637,6 @@ main:has(.profile) {
 	:root,
 	body {
 		scroll-behavior: auto;
-	}
-
-	.board__track .board__pulse {
-		animation: none;
 	}
 
 }

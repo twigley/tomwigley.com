@@ -15,7 +15,7 @@ The first build is slow because it converts every photo. Later builds reuse the 
 
 - `home.njk`: home page layout
 - `_data/profile.yaml`: home page text, including the list of GitHub projects
-- `_data/board.yaml`: parts and tracks of the circuit board drawing
+- `scripts/board.js`: draws the circuit board on the home page. Run `npm run board` after changing it
 - `_data/github.js`: fetches stars and last-updated dates from GitHub at build time
 - `photos.njk`: Photos page, which lists every gallery
 - `projects/*.md`: one file per photo gallery

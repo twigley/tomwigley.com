@@ -10,7 +10,7 @@ permalink: "/index.html"
       <p class="profile__lead">{{ profile.lead | renderUsingMarkdown | safe }}</p>
       <p><a href="{{ profile.linkedin_url }}">LinkedIn</a> / <a href="https://github.com/{{ profile.github_user }}">GitHub</a></p>
     </div>
-    {% include "components/board.njk" %}
+    {% include "components/board.svg" %}
   </section>
 
   <section class="profile__section" id="work">
